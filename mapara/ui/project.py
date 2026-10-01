@@ -1,0 +1,394 @@
+"""Project files (.mapara): everything needed to reopen a figure exactly.
+
+A project is a zip file with
+  project.json   settings, taxon looks, river labels, map area, column choices
+                 and the edits made in the points table
+  files/...      the point files themselves (so the project does not depend on
+                 files elsewhere on the computer)
+Paths of the computer (data folder, own elevation file) are not stored, so a
+project also opens on a colleague's computer.
+"""
+import hashlib
+import io
+import math
+import json
+import re
+import time
+import zipfile
+from pathlib import Path
+
+import streamlit as st
+
+from mapara import engine as rm
+
+from .config import UPLOAD_DIR, WIDGETS
+from .data import EDIT_COLS
+from .state import REMEMBER_PREFIXES
+
+FORMAT = 1
+EXTRA_KEYS = ("show_genera", "show_species", "prev_files", "auto_extent", "ext_w",
+              "ext_e", "ext_s", "ext_n", "taxa_show_all", "export_fmt",
+              "export_dpi", "max_quality", "proj_name")
+# kept when a project is opened: they belong to this computer / this user
+MACHINE_KEYS = ("data_folder", "advanced", "recent_colours", "zoom", "hs_region",
+                "live_preview")
+EXTRA_PREFIXES = ("map::", "rl_text::", "rl_pos::", "rl_side::", "rl_def::")
+NOT_SAVED = ("data_folder", "dem_file", "advanced", "recent_colours", "zoom",
+             "hs_region", "live_preview", "dem_required")   # this computer only
+SAFE_NAME = re.compile(r"^[^/\\:*?\"<>|\x00-\x1f]{1,200}\.(csv|kml|kmz)$", re.I)
+
+
+def _savable(k):
+    return isinstance(k, str) and k not in NOT_SAVED and (
+        k in WIDGETS or k in EXTRA_KEYS or k.startswith(REMEMBER_PREFIXES)
+        or k.startswith(EXTRA_PREFIXES))
+
+
+def make_project(settings, paths, points_df, dem_files=(), dem_required=None):
+    """Bytes of a .mapara file from settings, point files and the table.
+    An own elevation file is not copied (it can be large) but identified by
+    name and SHA-256, so the project can ask for exactly that file."""
+    edits = {}
+    if points_df is not None and len(points_df):
+        for i, row in points_df[EDIT_COLS].iterrows():
+            edits[i] = [bool(row["Include"]), bool(row["Type locality"]),
+                        str(row["Name"])]
+    meta = {"format": FORMAT, "mapara": rm.VERSION,
+            "saved": time.strftime("%Y-%m-%d %H:%M"),
+            "files": [p.name for p in paths],
+            "dem": list(dem_required) if dem_required else
+                   [{"name": Path(f).name, "sha256": _sha(f)} for f in dem_files
+                    if Path(f).is_file()]}
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("project.json", json.dumps(
+            {"meta": meta, "settings": settings, "edits": edits},
+            ensure_ascii=False, indent=1))
+        for p in paths:
+            z.write(p, f"files/{p.name}")
+    return buf.getvalue()
+
+
+def _sha(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+class ProjectError(ValueError):
+    pass
+
+
+# ------------------------------------------------------------------ schema
+# What each saved setting may contain: the values its control can produce.
+def _num(lo, hi):
+    return lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) \
+        and math.isfinite(v) and lo <= v <= hi
+
+
+def _auto_or(lo, hi):
+    return lambda v: v == "auto" or _num(lo, hi)(v)
+
+
+def _one_of(*opts):
+    return lambda v: v in opts
+
+
+def _is_bool(v):
+    return isinstance(v, bool)
+
+
+def _is_str(v):
+    return isinstance(v, str) and len(v) <= 1000
+
+
+def _is_colour(v):
+    return isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) is not None
+
+
+def _str_list(v):
+    return isinstance(v, list) and all(_is_str(x) for x in v)
+
+
+def _schema():
+    from mapara import engine as rm
+    from .config import CORNER_OPTS, MARKERS, WIDGETS, WIDTH_PRESETS
+    styles = tuple(rm.LINE_STYLES)
+    rules = {
+        "legend": _one_of("auto", "always", "none"),
+        "preset": _one_of(*rm.PRESETS),
+        "elevation": _one_of("auto", "copernicus", "etopo", "merged"),
+        "water_mode": _one_of("none", "naturalearth", "hydrolakes", "openwater"),
+        "borders": _one_of("none", "states", "countries", "both"),
+        "country_style": _one_of(*styles), "state_style": _one_of(*styles),
+        "grid_style": _one_of(*styles),
+        "furniture": _one_of(*CORNER_OPTS), "inset_pos": _one_of(*CORNER_OPTS),
+        "legend_pos": _one_of(*CORNER_OPTS),
+        "grid_format": _one_of("dm", "deg"),
+        "font": _one_of("Arial", "Helvetica", "Times New Roman"),
+        "point_names": _one_of("none", "all", "type"),
+        "width_preset": _one_of(*WIDTH_PRESETS),
+        "group_mode": _one_of("file", "genus", "species"),
+        "legend_fmt": _one_of("full", "abbrev", "sections"),
+        "point_palette": _one_of("colour", "grey"),
+        "north_style": _one_of("fish", "classic"),
+        "rl_prefix": _one_of("Rio", "R.", "none"),
+        "coast_source": _one_of("ne", "relief"),
+        "export_fmt": _one_of("png", "tif", "pdf", "svg"),
+        "export_dpi": _one_of(300, 600, 1200, 2400),
+        "water_permanence": _one_of(25, 50, 75),
+        "basin_level": lambda v: isinstance(v, int) and not isinstance(v, bool)
+        and 1 <= v <= 12,
+        # 'auto' or a number chosen on the control
+        "river_min_area": _auto_or(1, 1e6), "lake_min_area": _auto_or(0.01, 1e5),
+        "interval": _auto_or(0.01, 90),
+        # numbers with their ranges
+        "margin": _num(0, 30), "ext_w": _num(-180, 180), "ext_e": _num(-180, 180),
+        "ext_s": _num(-90, 90), "ext_n": _num(-90, 90), "green": _num(0, 5),
+        "exaggeration": _num(0, 20), "star_scale": _num(0.5, 5),
+        "river_w_min": _num(0, 10), "river_w_max": _num(0, 10),
+        "river_alpha": _num(0, 1), "country_width": _num(0, 10),
+        "state_width": _num(0, 10), "coast_width": _num(0, 10),
+        "grid_width": _num(0, 10), "grid_alpha": _num(0, 1),
+        "inset_size": _num(0.05, 0.8), "basin_shade": _num(0, 1),
+        "fontsize": _num(3, 30), "legend_fontsize": _num(3, 30),
+        "scalebar_fontsize": _num(3, 30), "name_fontsize": _num(3, 30),
+        "width_cm": _num(2, 60), "zoom": _num(10, 500), "rl_size": _num(3, 30),
+        "rl_spacing": _num(0, 5), "rl_word_spacing": _num(0, 5),
+        "label_sides": lambda v: isinstance(v, list) and set(v) <= {
+            "top", "bottom", "left", "right"},
+        "legend_title": _is_str, "type_label": _is_str, "proj_name": _is_str,
+        "rl_rivers": _str_list, "state_countries": _str_list,
+        "show_genera": _str_list, "show_species": _str_list, "prev_files": _str_list,
+    }
+    for k, d in WIDGETS.items():                 # the rest follow their default
+        if k in rules:
+            continue
+        if isinstance(d, bool):
+            rules[k] = _is_bool
+        elif isinstance(d, str) and d.startswith("#"):
+            rules[k] = _is_colour
+        elif isinstance(d, str):
+            rules[k] = _is_str
+    prefixes = {
+        "color::": _is_colour, "gcolor::": _is_colour,
+        "marker::": _one_of(*MARKERS), "tlmarker::": _one_of(*MARKERS),
+        "size::": _num(1, 40), "label::": _is_str, "lbldef::": _is_str,
+        "rl_text::": _is_str, "rl_def::": _is_str,
+        "rl_pos::": lambda v: v == "auto" or (_num(0, 100)(v)),
+        "rl_side::": _one_of("above", "below"), "map::": _is_str,
+    }
+    return rules, prefixes
+
+
+def _validate(proj):
+    """Check everything in project.json before any file or setting changes.
+    Each known setting must hold a value its control can produce (a choice
+    from its list, 'auto' or a number in range, a colour...). Settings this
+    version does not know are ignored. Point edits must be
+    [include, star, name]; an elevation-file requirement a name and SHA-256."""
+    rules, prefixes = _schema()
+    settings, edits = proj.get("settings", {}), proj.get("edits", {})
+    if not isinstance(settings, dict) or not isinstance(edits, dict):
+        raise ProjectError("the settings in the project are damaged")
+    for k in list(settings):
+        v = settings[k]
+        rule = rules.get(k) if isinstance(k, str) else None
+        if rule is None and isinstance(k, str):
+            rule = next((r for pre, r in prefixes.items() if k.startswith(pre)), None)
+        if rule is None:
+            del settings[k]                     # unknown to this version: ignored
+            continue
+        if not rule(v):
+            raise ProjectError(f"the setting {k!r} has a value this version cannot "
+                               f"use ({v!r})")
+    for k, v in edits.items():
+        if not (isinstance(k, str) and isinstance(v, list) and len(v) == 3
+                and isinstance(v[0], bool) and isinstance(v[1], bool)
+                and isinstance(v[2], str)):
+            raise ProjectError(f"the point edit {k!r} is damaged")
+    for d in proj.get("meta", {}).get("dem", []) or []:
+        if not (isinstance(d, dict) and isinstance(d.get("name"), str)
+                and re.fullmatch(r"[0-9a-f]{64}", str(d.get("sha256", "")))):
+            raise ProjectError("the elevation-file information is damaged")
+
+
+def read_project(data, upload_dir):
+    """Unpack a .mapara file: write its point files into upload_dir (renaming
+    one if a different file of the same name is there) and return
+    (settings, file names, edits, meta) with names already adjusted."""
+    # 1. check everything before writing anything
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+        proj = json.loads(z.read("project.json").decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        raise ProjectError(f"this is not a Mapará project file ({exc})") from exc
+    meta = proj.get("meta") or {}
+    if meta.get("format") != FORMAT:
+        raise ProjectError(f"project format {meta.get('format')!r} is not supported "
+                           f"by this version (expects {FORMAT})")
+    names = meta.get("files") or []
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        raise ProjectError("the list of point files is damaged")
+    base = upload_dir.resolve()
+    contents = {}
+    for n in names:
+        if not SAFE_NAME.match(n) or n in (".", "..") or Path(n).name != n:
+            raise ProjectError(f"unsafe point-file name {n!r}")
+        try:
+            contents[n] = z.read(f"files/{n}")
+        except KeyError as exc:
+            raise ProjectError(f"the point file {n!r} is missing from the project") \
+                from exc
+    _validate(proj)
+    # 2. choose destinations: never overwrite a different file
+    upload_dir.mkdir(exist_ok=True)
+    renamed, plan, taken = {}, [], set()
+    for n in names:
+        stem, _, ext = n.rpartition(".")
+        dest, i = upload_dir / n, 1
+        while (dest.exists() and dest.read_bytes() != contents[n]) or dest.name in taken:
+            dest = upload_dir / (f"{stem} (project).{ext}" if i == 1 else
+                                 f"{stem} (project {i}).{ext}")
+            i += 1
+        if base not in dest.resolve().parents:
+            raise ProjectError(f"unsafe destination for {n!r}")
+        taken.add(dest.name)
+        renamed[n] = dest.name
+        plan.append((dest, contents[n]))
+    # 3. only now write the files (all checks passed); undo them all if one
+    # cannot be written
+    written, tmp = [], None
+    try:
+        for dest, raw in plan:
+            if not dest.exists():
+                tmp = dest.with_name(dest.name + ".tmp")
+                tmp.write_bytes(raw)
+                tmp.replace(dest)
+                written.append(dest)
+                tmp = None
+    except OSError as exc:
+        for f in written + ([tmp] if tmp is not None else []):
+            f.unlink(missing_ok=True)
+        raise ProjectError(f"the point files could not be written ({exc}); "
+                           f"nothing was changed") from exc
+    settings = {}
+    for k, v in proj.get("settings", {}).items():
+        if k.startswith("map::"):                 # column choices by file name
+            name, _, rest = k[5:].partition("@")
+            k = f"map::{renamed.get(name, name)}@{rest}"
+        settings[k] = v
+    settings["prev_files"] = [renamed[n] for n in names]
+    edits = {}
+    for i, vals in proj.get("edits", {}).items():
+        fname, _, row = i.rpartition("#")
+        edits[f"{renamed.get(fname, fname)}#{row}"] = vals
+    return settings, [renamed[n] for n in names], edits, proj["meta"]
+
+
+def current_settings():
+    s = st.session_state
+    out = {}
+    for k in list(s.keys()):
+        if _savable(k):
+            try:
+                json.dumps(s[k])
+                out[k] = s[k]
+            except TypeError:
+                pass
+    return out
+
+
+def project_bytes(model, settings=None):
+    """The current map as a .mapara file (built only when downloaded).
+    settings: a snapshot taken while the page was drawn."""
+    settings = dict(settings if settings is not None else current_settings())
+    settings["prev_files"] = [p.name for p in model.paths]
+    s = st.session_state
+    if dem_problem():
+        # the elevation file this project needs is still missing here: keep
+        # the requirement as it was, never replace it by what happens to exist
+        return make_project(settings, model.paths, model.points_df,
+                            dem_required=s.get("dem_required") or [])
+    dem = s.get("dem_file", "")
+    dem_files = [f.strip() for f in dem.split(",") if f.strip()] if dem else []
+    return make_project(settings, model.paths, model.points_df, dem_files)
+
+
+def apply_project(state, settings, edits, meta):
+    """Replace the open map by the project: first forget everything
+    project-specific of the map that was open (keeping only this computer's
+    own preferences), then apply the project's settings."""
+    from .config import WIDGETS
+    previous_dem = str(state.get("dem_file", "") or "")   # before resetting
+    for k in list(state.keys()):
+        if not isinstance(k, str) or k in MACHINE_KEYS or k.startswith("$$"):
+            continue
+        if k in WIDGETS:
+            state[k] = WIDGETS[k]
+        elif k in EXTRA_KEYS or k.startswith(REMEMBER_PREFIXES + EXTRA_PREFIXES):
+            try:
+                del state[k]
+            except KeyError:                # a control's value: reset instead
+                state[k] = [] if isinstance(state.get(k), list) else ""
+    for k, v in settings.items():
+        if k not in MACHINE_KEYS:
+            state[k] = v
+    # the elevation file: the project decides whether one is used. Keep the
+    # local path only if it is exactly the file this project needs.
+    need = meta.get("dem") or []
+    local = [f.strip() for f in previous_dem.split(",")
+             if f.strip() and Path(f.strip()).is_file()]
+    match = bool(need) and all(any(Path(f).name == d["name"] and _sha(f) == d["sha256"]
+                                   for f in local) for d in need)
+    state["dem_file"] = previous_dem if match else ""
+    state["dem_required"] = need
+    state["pending_edits"] = edits          # applied when the table is rebuilt
+
+
+def open_project():
+    """Callback of the 'Open project' uploader: restore files and settings."""
+    s = st.session_state
+    up = s.get(s.get("proj_key", "proj_up_0"))
+    if not up:
+        return
+    try:
+        settings, names, edits, meta = read_project(up.getvalue(), UPLOAD_DIR)
+    except Exception as exc:  # noqa: BLE001 - shown to the user; nothing written
+        s["style_msg"] = f"Could not open the project: {exc}"
+        return
+    apply_project(s, settings, edits, meta)
+    s["upload_key"] = f"uploads_{int(time.time() * 1000)}"   # empty upload box
+    for k in ("points_sig", "points_df", "export", "preview_sig"):
+        s.pop(k, None)
+    s["cp_ver"] = s.get("cp_ver", 0) + 1
+    s["style_choice"] = "—"
+    s["proj_key"] = f"proj_up_{int(time.time() * 1000)}"   # empty uploader next time
+    s["style_msg"] = (f"Opened the project saved on {meta.get('saved', '?')} "
+                      f"with Mapará {meta.get('mapara', '?')}.")
+
+
+def dem_problem():
+    """The name of the elevation file an opened project needs but that is not
+    the one selected on this computer (checked by name and SHA-256), or None."""
+    s = st.session_state
+    need = s.get("dem_required") or []
+    if not need:
+        return None
+    have = {}
+    for f in (s.get("dem_file") or "").split(","):
+        f = f.strip()
+        if f and Path(f).is_file():
+            have[Path(f).name] = f
+    for d in need:
+        f = have.get(d["name"])
+        if f is None or _sha(f) != d["sha256"]:
+            return d["name"]
+    return None
+
+
+def use_builtin_relief():
+    st.session_state["dem_required"] = []
+    st.session_state["dem_file"] = ""

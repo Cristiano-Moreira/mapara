@@ -1,0 +1,814 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
+<Document id="1R1HvEt3Y8YJBIQtCxZaDJKm9-LZrhgPN">
+	<name>banguela</name>
+	<gx:CascadingStyle kml:id="__managed_style_04D2BC1CFA420AD7034F_highlight">
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=fbc02d&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>3</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_04D2BC1CFA420AD7034F_normal">
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=fbc02d&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>2</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_0A6F7E0D1E420AD7034C_normal">
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=fbc02d&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>2</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<gx:displayMode>card</gx:displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_0A6F7E0D1E420AD7034C_highlight">
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=fbc02d&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>3</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<gx:displayMode>card</gx:displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_0A6F7E0D1E420AD7034C">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_12468EC805420AD7034F_normal">
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>2</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_00208ABD6B420AD7034E_highlight">
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=fbc02d&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>3</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<displayMode>hide</displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_00208ABD6B420AD7034E_normal">
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=fbc02d&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>2</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<displayMode>hide</displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_04D2BC1CFA420AD7034F">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_04D2BC1CFA420AD7034F_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_04D2BC1CFA420AD7034F_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<StyleMap id="__managed_style_00208ABD6B420AD7034E">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_00208ABD6B420AD7034E_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_00208ABD6B420AD7034E_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_12468EC805420AD7034F_highlight">
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>3</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_12468EC805420AD7034F">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_12468EC805420AD7034F_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_12468EC805420AD7034F_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Placemark id="0301E1B86015908E26CF">
+		<name>loc tipo</name>
+		<LookAt>
+			<longitude>-47.58100594281049</longitude>
+			<latitude>-7.443245746075971</latitude>
+			<altitude>163.6358864771566</altitude>
+			<heading>5.512959674645932e-09</heading>
+			<tilt>45.01326092083715</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>3132.227081786259</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_12468EC805420AD7034F</styleUrl>
+		<Point>
+			<coordinates>-47.58378553218929,-7.44482951999882,160.1432206582262</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="029D8FBC8615908F2250">
+		<name>UNT 11565</name>
+		<LookAt>
+			<longitude>-48.48277779999999</longitude>
+			<latitude>-12.2086111</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1029.84791595638</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_00208ABD6B420AD7034E</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-48.48277779999999,-12.2086111,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="03E796C65E1590923C11">
+		<name>UNT 11718</name>
+		<LookAt>
+			<longitude>-48.5130556</longitude>
+			<latitude>-12.2213889</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1029.792356378349</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-48.51305559999999,-12.2213889,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0A1C3E790215909351B8">
+		<name>CAS 77402</name>
+		<LookAt>
+			<longitude>-48.6333333</longitude>
+			<latitude>-12.05</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1030.532858703668</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-48.6333333,-12.05,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="04060A017B159093F811">
+		<name>INPA 16398</name>
+		<LookAt>
+			<longitude>-49.55</longitude>
+			<latitude>-4.5166667</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1052.869074442341</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-49.55,-4.5166667,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0450842F7E15909498FD">
+		<name>INPA 16403</name>
+		<LookAt>
+			<longitude>-49.59999999999999</longitude>
+			<latitude>-3.5</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1054.335856784366</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-49.59999999999999,-3.5,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0C72D743921590955F74">
+		<name>INPA 16405</name>
+		<LookAt>
+			<longitude>-49.3333333</longitude>
+			<latitude>-5.149999999999999</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1051.767931059009</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-49.3333333,-5.149999999999999,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0D1B6984A71590964B2B">
+		<name>MZUSP 19592</name>
+		<LookAt>
+			<longitude>-51.4166667</longitude>
+			<latitude>-13.55</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1023.706956557192</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-51.4166667,-13.55,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="03A45CEDEC1590976774">
+		<name>MZUSP 43411</name>
+		<LookAt>
+			<longitude>-50.4833333</longitude>
+			<latitude>-10.5</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1036.764983686533</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-50.4833333,-10.5,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="01DF7FFA431590989F84">
+		<name>MZUSP 52232</name>
+		<LookAt>
+			<longitude>-50.07333329999999</longitude>
+			<latitude>-12.4608333</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1028.740744249346</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-50.07333329999999,-12.4608333,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0155D388B8159099790D">
+		<name>MCP 40447</name>
+		<LookAt>
+			<longitude>-51.6463889</longitude>
+			<latitude>-11.025</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1034.748063335155</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-51.6463889,-11.025,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="01FF5A9E0415909A85B3">
+		<name>MCP 40276</name>
+		<LookAt>
+			<longitude>-51.4108333</longitude>
+			<latitude>-10.525</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1036.671128671028</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-51.4108333,-10.525,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="084FB3E05915909B2BA7">
+		<name>MCP 44629</name>
+		<LookAt>
+			<longitude>-50.49972220000001</longitude>
+			<latitude>-13.9205556</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1021.901158742343</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-50.49972219999999,-13.9205556,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="036ABFB15515909C5B96">
+		<name>CAS-SU 47057</name>
+		<LookAt>
+			<longitude>-48.6333333</longitude>
+			<latitude>-12.05</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1030.532858703668</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-48.6333333,-12.05,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0D1CCBC95815909D37BD">
+		<name>UNT 2352</name>
+		<LookAt>
+			<longitude>-48.45</longitude>
+			<latitude>-11.25</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1033.85415914962</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-48.45,-11.25,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0EF247553415909DEDC4">
+		<name>UNT 2351</name>
+		<LookAt>
+			<longitude>-48.6427778</longitude>
+			<latitude>-11.825</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1031.489496893532</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-48.6427778,-11.825,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="02088D371915909EA330">
+		<name>UNT 12111</name>
+		<LookAt>
+			<longitude>-49.6238889</longitude>
+			<latitude>-10.7977778</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1035.632836959123</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-49.6238889,-10.7977778,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="07BA782BD515909F5626">
+		<name>UNT 12164</name>
+		<LookAt>
+			<longitude>-49.5988889</longitude>
+			<latitude>-10.8047222</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1035.606063947177</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-49.59888890000001,-10.8047222,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0FB5C99A6E1590A2BFCD">
+		<name>MZUSP 117750</name>
+		<LookAt>
+			<longitude>-51.30583329999999</longitude>
+			<latitude>-14.2125</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1020.44525721898</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_00208ABD6B420AD7034E</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-51.3058333,-14.2125,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0EDB36557B1590A35A32">
+		<name>MZUSP 89312</name>
+		<LookAt>
+			<longitude>-50.3369444</longitude>
+			<latitude>-14.1430556</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1020.794218432086</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_00208ABD6B420AD7034E</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-50.3369444,-14.1430556,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="009D21B5501590A41052">
+		<name>MZUSP 89273</name>
+		<LookAt>
+			<longitude>-50.6536111</longitude>
+			<latitude>-14.3716667</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1019.639208365125</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_00208ABD6B420AD7034E</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-50.6536111,-14.3716667,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="033B3FD7D91590A4B137">
+		<name>MZUSP 89091</name>
+		<LookAt>
+			<longitude>-50.96388890000001</longitude>
+			<latitude>-14.7638889</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1017.615958542906</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_00208ABD6B420AD7034E</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-50.9638889,-14.7638889,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="071C06FD0D1590A57EC6">
+		<name>MZUSP 89133</name>
+		<LookAt>
+			<longitude>-50.9008333</longitude>
+			<latitude>-14.6563889</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1018.175715428342</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_00208ABD6B420AD7034E</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-50.9008333,-14.6563889,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="03C6EB14C11590A62898">
+		<name>MZUSP 109755</name>
+		<LookAt>
+			<longitude>-51.1069444</longitude>
+			<latitude>-14.3263889</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1019.869385665698</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_00208ABD6B420AD7034E</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-51.1069444,-14.3263889,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="03109EE1891590A6E981">
+		<name>MZUSP 89197</name>
+		<LookAt>
+			<longitude>-50.7752778</longitude>
+			<latitude>-14.3363889</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1019.81860933238</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_00208ABD6B420AD7034E</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-50.7752778,-14.3363889,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0F19780C901E2002AE07">
+		<name>MZUSP 89458</name>
+		<LookAt>
+			<longitude>-50.2666667</longitude>
+			<latitude>-13.7744444</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1022.618824155558</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-50.26666669999999,-13.7744444,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0D5DBF1E6C1E27D7763E">
+		<name>LBP 13270</name>
+		<LookAt>
+			<longitude>-50.6166667</longitude>
+			<latitude>-13.3166667</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1024.819807239069</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-50.6166667,-13.3166667,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0F30B81DB21E27D82919">
+		<name>LBP 4924</name>
+		<LookAt>
+			<longitude>-52.20333329999999</longitude>
+			<latitude>-15.4997222</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1013.678794962472</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-52.2033333,-15.4997222,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="06FC551A701E27D9273C">
+		<name>LBP 19191</name>
+		<LookAt>
+			<longitude>-48.5727778</longitude>
+			<latitude>-11.0539722</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1034.633951608629</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-48.5727778,-11.0539722,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0E6C6AB9321E27DA0490">
+		<name>LBP 19156</name>
+		<LookAt>
+			<longitude>-48.51416669999999</longitude>
+			<latitude>-12.2225</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1029.787522489213</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A6F7E0D1E420AD7034C</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-48.51416669999999,-12.2225,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="04223294482394DF53F2">
+		<name>MNRJ 53229</name>
+		<LookAt>
+			<longitude>-51.68742852156004</longitude>
+			<latitude>-15.24441784909732</latitude>
+			<altitude>270.7533058830524</altitude>
+			<heading>7.041762291480293</heading>
+			<tilt>3.516743586658369</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>150.443444917928</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_04D2BC1CFA420AD7034F</styleUrl>
+		<Point>
+			<coordinates>-51.6873611,-15.2445,270.0590801482303</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0656EB60A8291379F484">
+		<name>MNRJ 53411</name>
+		<LookAt>
+			<longitude>-51.19833329999999</longitude>
+			<latitude>-15.3322222</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1014.591202520915</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_00208ABD6B420AD7034E</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-51.19833329999999,-15.3322222,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="0A1FF69EB129137BC4AE">
+		<name>MNRJ 53251</name>
+		<LookAt>
+			<longitude>-51.0425</longitude>
+			<latitude>-14.9488889</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>1016.643430281607</range>
+			<altitudeMode>relativeToGround</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_00208ABD6B420AD7034E</styleUrl>
+		<Point>
+			<altitudeMode>relativeToGround</altitudeMode>
+			<coordinates>-51.0425,-14.9488889,0</coordinates>
+		</Point>
+	</Placemark>
+</Document>
+</kml>

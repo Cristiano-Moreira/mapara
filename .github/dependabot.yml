@@ -1,0 +1,9 @@
+# Dependabot: notifies (by e-mail and a proposed update) when a library Mapará
+# uses has a new version. Updates are adopted only after the tests pass.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5

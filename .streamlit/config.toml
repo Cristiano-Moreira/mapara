@@ -1,0 +1,16 @@
+# Mapará colours (the blue of the logo on a dark navy background).
+[theme]
+base = "dark"
+primaryColor = "#4f93b8"
+backgroundColor = "#14181f"
+secondaryBackgroundColor = "#1f2631"
+textColor = "#e6ebf0"
+borderColor = "#2f3946"
+linkColor = "#6fb0d2"
+baseRadius = "0.5rem"
+
+[theme.sidebar]
+backgroundColor = "#1b212b"
+secondaryBackgroundColor = "#11161d"
+textColor = "#e6ebf0"
+borderColor = "#2f3946"

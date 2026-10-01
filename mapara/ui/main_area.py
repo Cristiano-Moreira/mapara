@@ -1,0 +1,401 @@
+"""The main area: Preview, Points table and Export tabs, and saving styles."""
+import base64
+import hashlib
+import io
+import json
+import time
+
+import streamlit as st
+from PIL import Image
+
+from mapara import engine as rm
+
+from .args import build_args, run
+from .config import (EXAMPLE_FILE, EXPORT_DIR, MANUAL_FILE, PREVIEW_DPI,
+                     STYLE_DIR, UPLOAD_DIR, WIDTH_PRESETS)
+from .data import EDIT_COLS, points_for_map, point_checks, reset_edits, set_taxon, to_kml
+from .state import TAXON_STYLE_PREFIXES, UI_ONLY, keep_valid
+from .texts import T
+
+
+def save_style(new_name, model):
+    """Write the current appearance (and each taxon's chosen look) as a style."""
+    a = build_args(model, [], model.taxa, "unused.png", 600)
+    style = {k: v for k, v in vars(a).items()
+             if k not in rm.NOT_STYLE | {"cache", "data_dir", "dpi"}}
+    style["_ui"] = {k: st.session_state.get(k) for k in UI_ONLY}
+    looks = {}
+    for k, v in st.session_state.items():
+        if isinstance(k, str) and "::" in k and k.split("::")[0] in TAXON_STYLE_PREFIXES:
+            pre, name = k.split("::", 1)
+            looks.setdefault(name, {})[pre] = v
+    style["_ui"]["taxa"] = looks
+    name = "".join(c for c in new_name.strip() if c.isalnum() or c in "-_ ").strip()
+    (STYLE_DIR / f"{name}.json").write_text(
+        json.dumps(style, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    st.toast(f"Style '{name}' saved")
+
+
+def points_table_tab(model):
+    """The editable table of points (never changes the files)."""
+    if not len(model.points_df):
+        st.info(T['no_points_table'])
+        return
+    st.info(T["table_note"])
+    n_inc = int(model.view_df["Include"].sum()) if len(model.view_df) else 0
+    st.markdown(f"**{T['points_included'].format(n=n_inc)}**")
+    hidden = len(model.points_df) - len(model.view_df)
+    if hidden:
+        st.caption(T["hidden_by_filter"].format(n=hidden))
+    c1, c2, c3, c4 = st.columns([3, 2, 2, 2], vertical_alignment="bottom")
+    search = c1.text_input(T["search"], key="point_search",
+                           placeholder=T["search_ph"])
+    c2.selectbox(T["taxon"], [T["all_taxa"]] + model.taxa, key="bulk_taxon")
+    c3.button(T["include_all"], on_click=set_taxon, args=(model, True), width="stretch")
+    c4.button(T["exclude_all"], on_click=set_taxon, args=(model, False), width="stretch")
+    view = model.view_df.copy()
+    view["Check"] = point_checks(model.view_df)
+    if search.strip():
+        q = search.strip().lower()
+        hit = (view["Name"].astype(str).str.lower().str.contains(q, regex=False)
+               | view["Species"].astype(str).str.lower().str.contains(q, regex=False)
+               | view["Taxon"].astype(str).str.lower().str.contains(q, regex=False))
+        view = view[hit]
+    show = view[["Include", "Type locality", "Status", "Taxon", "Genus", "Epithet", "Name",
+                 "Longitude", "Latitude", "File", "Check"]].rename(
+        columns={"Epithet": "Species", "Status": "Type status"})
+    edited = st.data_editor(
+        show, key=f"points_editor_{st.session_state.editor_v}_{search}",
+        hide_index=True, width="stretch", height=min(460, 38 + 35 * len(show)),
+        disabled=["Type status", "Taxon", "Genus", "Species", "Longitude", "Latitude",
+                  "File", "Check"],
+        column_config={
+            "Include": st.column_config.CheckboxColumn(width="small"),
+            "Type locality": st.column_config.CheckboxColumn(
+                "Type locality", width="small",
+                help="Drawn as a star. Pre-ticked where the file marks a "
+                     "holotype/type locality."),
+            "Name": st.column_config.TextColumn(
+                help="Text shown next to the point when point names are on. "
+                     "You can edit it here."),
+            "Longitude": st.column_config.NumberColumn(format="%.5f"),
+            "Latitude": st.column_config.NumberColumn(format="%.5f"),
+        })
+    model.points_df.loc[edited.index, EDIT_COLS] = edited[EDIT_COLS].values
+    model.view_df.loc[edited.index, EDIT_COLS] = edited[EDIT_COLS].values
+    st.session_state.points_df = model.points_df
+    st.button(T["reset_edits"], on_click=reset_edits, help=T["reset_edits_help"])
+    inc = model.view_df[model.view_df["Include"]]
+    multi = inc[inc["Type locality"]].groupby("Taxon").size()
+    for sp, n in multi[multi > 1].items():
+        st.warning(T["multi_type"].format(t=sp, n=n))
+        model.notices.append(T["multi_type"].format(t=sp, n=n))
+    flagged = (view["Check"] != "").sum()
+    if flagged:
+        st.caption(T["flagged"].format(n=flagged))
+    st.markdown(T["save_copy"])
+    e1, e2 = st.columns(2)
+    def csv_bytes():
+        # the type status exactly as in the file, and the star as a separate
+        # yes/no column: the star is a drawing choice, not a specimen status
+        return inc[["Genus", "Epithet", "Species", "Name", "Longitude", "Latitude",
+                    "Status"]].rename(columns={
+            "Epithet": "Species", "Species": "Scientific name",
+            "Status": "Type status"}).assign(
+            **{"Type locality (star)": inc["Type locality"].map({True: "yes",
+                                                                False: ""})}
+        ).to_csv(index=False).encode("utf-8-sig")
+    # prepared only when clicked (keeps every redraw fast)
+    e1.download_button("CSV", csv_bytes, "points_used.csv", "text/csv",
+                       width="stretch")
+    e2.download_button("KML", lambda: to_kml(inc).encode("utf-8"), "points_used.kml",
+                       "application/vnd.google-earth.kml+xml", width="stretch")
+
+
+def _load_example():
+    """Copy the example records into the files list and open them."""
+    import shutil
+    dest = UPLOAD_DIR / EXAMPLE_FILE.name
+    shutil.copy(EXAMPLE_FILE, dest)
+    s = st.session_state
+    s.prev_files = sorted(set(s.get("prev_files", [])) | {dest.name})
+    s.group_mode = "species"
+
+
+def welcome():
+    """First screen: three steps and a button that loads example records."""
+    with st.container(border=True):
+        st.markdown(f"## {T['welcome_title']}")
+        st.caption(T["welcome_sub"])
+        cols = st.columns(3)
+        for i, c in enumerate(cols, start=1):
+            c.markdown(f"**{i} · {T[f'step{i}_t']}**")
+            c.markdown(f"<small>{T[f'step{i}_d']}</small>", unsafe_allow_html=True)
+        c1, c2, _ = st.columns([2, 2, 3])
+        c1.button(T["try_example"], type="primary", on_click=_load_example,
+                  disabled=not EXAMPLE_FILE.exists(), width="stretch")
+        if MANUAL_FILE.exists():
+            c2.download_button(T["manual_btn"], MANUAL_FILE.read_bytes(),
+                               file_name=MANUAL_FILE.name, mime="application/pdf",
+                               width="stretch")
+        st.caption(T["example_note"])
+
+
+def show_notices(model):
+    """Everything worth a look, gathered in one place under the map."""
+    notes = list(dict.fromkeys(n for n in model.notices if n))
+    if notes:
+        with st.expander(T["notices"].format(n=len(notes)), key="exp_notices"):
+            for n in notes:
+                st.markdown(f"- {n}")
+
+
+def export_record(model, args, info, out, fmt, dpi):
+    """A plain-text record kept next to the exported figure. Every category of
+    points and every data source comes from the completed drawing (info),
+    not from the settings."""
+    pv = rm.provenance
+    info = info or {}
+    srcs, miss = pv.sources(info), pv.missing(info)
+    w, e, s, n = info.get("extent") or (0, 0, 0, 0)
+    alld = model.points_df
+    view = model.view_df
+    shown = view[view["Include"]] if len(view) else view
+    inside_m = ((shown["Longitude"] >= w) & (shown["Longitude"] <= e) &
+                (shown["Latitude"] >= s) & (shown["Latitude"] <= n)) if len(shown) \
+        else shown.index == shown.index
+    drawn, outside = shown[inside_m], shown[~inside_m]
+    excluded = alld[~alld["Include"]] if len(alld) else alld
+    filtered = alld[alld["Include"] & ~alld.index.isin(view.index)] if len(alld) \
+        else alld
+    rejected = [(f, where, why) for f, rows in (model.skipped or {}).items()
+                for where, why in rows]
+    lines = [f"MAPARÁ - record of {out.name}",
+             f"Created {time.strftime('%Y-%m-%d %H:%M')} with {pv.app_line()}", "",
+             "FIGURE",
+             f"  file: {out.name} ({fmt.upper()}, {dpi} dpi, "
+             f"{st.session_state.width_cm:g} cm wide)",
+             f"  map area: {w:g} to {e:g} longitude, {s:g} to {n:g} latitude",
+             "  taxa: " + ("; ".join(f"{t} ({int((drawn['Taxon'] == t).sum())} points)"
+                                     for t in dict.fromkeys(drawn["Taxon"]))
+                           if len(drawn) else "-"),
+             "", "POINTS",
+             f"  drawn (inside the map frame): {len(drawn)}",
+             f"  included but outside the map frame: {len(outside)}",
+             f"  hidden by the 'show only' filters: {len(filtered)}",
+             f"  excluded by hand in the points table: {len(excluded)}",
+             f"  refused on reading (coordinates not readable safely): {len(rejected)}",
+             "  ('drawn' means inside the geographic frame; where symbols overlap, "
+             "some may not be individually visible)", "",
+             "DATA LAYERS USED"]
+    for sr in srcs:
+        extra = f" - files: {', '.join(sr['files'])}" if sr.get("files") else ""
+        lines.append(f"  {sr['what']}: {sr['dataset']} ({sr['version']}){extra}")
+    if miss:
+        lines += ["", "SWITCHED ON BUT NOT AVAILABLE (not in the figure)"] + \
+            [f"  {m_['what']}: {m_['dataset']}" for m_ in miss]
+    cr = pv.credits(srcs)
+    if cr:
+        lines += ["", "CREDITS REQUIRED WITH THE FIGURE"] + [f"  {c}" for c in cr]
+    lines += ["", "METHODS TEXT (to adapt)", "  " + pv.methods_text(srcs), "",
+              "REFERENCES"] + [f"  {r}" for r in pv.references(srcs)]
+    cols = ["Taxon", "Genus", "Epithet", "Status", "Type locality", "Name",
+            "Longitude", "Latitude", "File"]
+    ren = {"Epithet": "Species", "Status": "Type status", "Type locality": "Star"}
+
+    def block(title, df):
+        c_ = [c for c in cols if c in df.columns]
+        return ["", title, df[c_].rename(columns=ren).to_csv(index=False)]
+    lines += block("POINTS DRAWN (CSV)", drawn)
+    if len(outside):
+        lines += block("POINTS OUTSIDE THE MAP FRAME (CSV)", outside)
+    if len(filtered):
+        lines += block("POINTS HIDDEN BY FILTERS (CSV)", filtered)
+    if len(excluded):
+        lines += block("POINTS EXCLUDED BY HAND (CSV)", excluded)
+    if rejected:
+        lines += ["", "ROWS REFUSED ON READING", "file,row,reason"] + \
+            [f'"{f}","{where}","{why}"' for f, where, why in rejected]
+    return "\n".join(lines)
+
+
+def preview_tab(model, pts, order, n_inc):
+    """Live preview with zoom, status line, warnings and details."""
+    c1, c2, c3, c4 = st.columns([2, 2, 4, 1.2], vertical_alignment="bottom")
+    st.session_state.setdefault("live_preview", True)
+    live = c1.toggle(T["live"], key="live_preview", help=T["live_help"])
+    redraw = c2.button(T["redraw"], disabled=live, width="stretch")
+    c3.slider(T["zoom"], 30, 400, key="zoom", step=10, help=T["zoom_help"])
+    c4.button(T["fit"], on_click=lambda: st.session_state.update(zoom=100),
+              width="stretch", help=T["zoom_help"])
+    if not pts and st.session_state.auto_extent:
+        if len(model.points_df):
+            st.info(T["all_excluded"])
+        else:
+            welcome()
+    else:
+        preview = EXPORT_DIR / "_preview.png"
+        zoom = st.session_state.zoom
+        # sharper preview when it is shown larger (100% = the window width)
+        prev_dpi = int(min(450, 160 * max(zoom / 100, 130 / 160)))
+        args = build_args(model, pts, order, preview, prev_dpi)
+        # data_ver changes when data files are downloaded, forcing a redraw
+        sig = hashlib.md5((json.dumps(vars(args), sort_keys=True, default=str)
+                           + str(st.session_state.get("data_ver", 0))).encode()
+                          ).hexdigest()
+        if (live or redraw) and sig != st.session_state.get("preview_sig") \
+                or redraw:
+            t0 = time.time()
+            with st.spinner(T["drawing"]):
+                ok, log = run(args)
+            st.session_state.preview_time = time.time() - t0
+            st.session_state.preview_sig = sig
+            st.session_state.preview_ok = ok
+            st.session_state.preview_log = log
+            st.session_state.preview_png = preview.read_bytes() if ok else None
+            st.session_state.preview_dpi = prev_dpi
+        if st.session_state.get("preview_sig") not in (None, sig):
+            st.caption(T["stale"])
+        log = st.session_state.get("preview_log", "")
+        if st.session_state.get("preview_png"):
+            png = st.session_state.preview_png
+            b64 = base64.b64encode(png).decode()
+            st.markdown(
+                f'<div style="overflow:auto;max-height:85vh;border:1px solid '
+                f'rgba(128,128,128,.3);border-radius:4px">'
+                f'<img src="data:image/png;base64,{b64}" '
+                f'style="width:{st.session_state.zoom}%;max-width:none;'
+                f'display:block;margin:0 auto"></div>', unsafe_allow_html=True)
+            src = next((ln.split(":", 1)[1].strip() for ln in log.splitlines()
+                        if ln.startswith("Elevation source:")), "?")
+            src = {"copernicus": "Copernicus", "etopo": "ETOPO 2022",
+                   "merged": "Copernicus + ETOPO", "files": "own-file",
+                   "none": "No", "failed": "No"}.get(src, src)
+            relief_txt = (T["no_relief_failed"] if src == "No" and "Elevation source: "
+                          "failed" in log else f"{src} relief")
+            n_tax = len(order)
+            st.caption(f"{relief_txt} · {n_inc} points · {n_tax} "
+                       f"tax{'a' if n_tax != 1 else 'on'} · drawn in "
+                       f"{st.session_state.get('preview_time', 0):.1f} s")
+        if st.session_state.get("preview_ok") is False:
+            st.error(T["failed"])
+        for ln in log.splitlines():
+            if "WARNING" in ln or "STOPPED" in ln:
+                model.notices.append(ln.replace("WARNING: ", "").strip())
+        show_notices(model)
+        if log:
+            with st.expander(T["details"],
+                             expanded=st.session_state.get("preview_ok") is False):
+                st.code(log, language=None)
+
+
+def export_tab(model, pts, order):
+    """Figure width, format, resolution, citation and the file itself."""
+    st.radio(T["fig_width"], list(WIDTH_PRESETS), key="width_preset",
+             horizontal=True, format_func=WIDTH_PRESETS.get)
+    if st.session_state.width_preset == "custom":
+        st.number_input(T["width_custom"], 5.0, 40.0, step=0.5, key="width_cm")
+    c1, c2, c3 = st.columns([3, 2, 2])
+    fname = c1.text_input(T["file_name"], value="map")
+    fmt = c2.selectbox(T["fmt"], ["png", "tif", "pdf", "svg"], key="export_fmt")
+    # hiding Advanced hides the control; it never changes the saved setting
+    maxq = bool(st.session_state.get("max_quality", False))
+    dpi_opts = [300, 600, 1200] + ([2400] if maxq else [])
+    keep_valid("export_dpi", dpi_opts)
+    st.session_state.setdefault("export_dpi", 600)
+    dpi = c3.selectbox(T["dpi"], dpi_opts, key="export_dpi", help=T["dpi_help"])
+    if st.session_state.advanced:
+        st.checkbox(T["maxq"], key="max_quality", help=T["maxq_help"])
+        if maxq:
+            st.warning(T["maxq_warn"])
+    png = st.session_state.get("preview_png")
+    if png:
+        im = Image.open(io.BytesIO(png))
+        used = st.session_state.get("preview_dpi", PREVIEW_DPI)
+        w_cm, h_cm = im.width / used * 2.54, im.height / used * 2.54
+        pw, ph = int(w_cm / 2.54 * dpi), int(h_cm / 2.54 * dpi)
+        st.caption(T["size_info"].format(w=w_cm, h=h_cm, pw=pw, ph=ph, dpi=dpi))
+        st.caption(T["size_vector"] if fmt in ("pdf", "svg")
+                   else T["size_raster"].format(mb=pw * ph * 3 / 1e6))
+    else:
+        st.caption(T["export_first"])
+    st.markdown(f"**{T['cite_title']}**", help=T["cite_help"])
+    st.code(rm.CITATION, language=None, wrap_lines=True)
+    st.code(rm.CITATION_EN, language=None, wrap_lines=True)
+    # from what the last drawing of this map actually used
+    srcs = rm.provenance.sources(st.session_state.get("last_render"))
+    with st.expander(T["methods_title"], key="exp_methods"):
+        st.caption(T["methods_help"])
+        st.code(rm.provenance.methods_text(srcs), language=None, wrap_lines=True)
+        st.markdown(f"**{T['references']}**")
+        for ref in rm.provenance.references(srcs):
+            st.markdown(f"- {ref}")
+    if st.session_state.get("water_mode") == "openwater":
+        st.info(T["ow_credit"])
+    if st.session_state.get("rl_rivers"):
+        from mapara import rivernames as _rn
+        from .river_names import CACHE, _extent
+        ext = _extent()
+        if ext and _rn.osm_cached(tuple(ext), CACHE):
+            st.info(T["osm_credit"])
+    # what the file would contain now: data and settings, not the file name
+    now = build_args(model, pts, order, EXPORT_DIR / f"x.{fmt}", dpi, max_quality=maxq)
+    now_sig = hashlib.md5((json.dumps({**{k: v for k, v in vars(now).items()
+                                          if k != "output"}, "format": fmt},
+                                      sort_keys=True, default=str)
+                           + str(st.session_state.get("data_ver", 0))).encode()
+                          ).hexdigest()
+    if st.button(T["create"], type="primary",
+                 disabled=not (pts or not st.session_state.auto_extent)):
+        out = EXPORT_DIR / f"{fname or 'map'}.{fmt}"
+        st.session_state.pop("export", None)          # never offer an old file
+        with st.spinner(T["drawing"]):
+            ok, log = run(build_args(model, pts, order, out, dpi,
+                                     max_quality=maxq))
+        if ok:
+            used = build_args(model, pts, order, out, dpi, max_quality=maxq)
+            record = export_record(model, used, st.session_state.get("last_render"),
+                                   out, fmt, dpi)
+            rec_file = out.with_name(out.stem + "_record.txt")
+            rec_file.write_text(record, encoding="utf-8")
+            st.session_state.export = dict(
+                name=out.name, data=out.read_bytes(), sig=now_sig,
+                record=record, record_name=rec_file.name,
+                summary=T["export_summary"].format(
+                    n=len(pts), dpi=dpi, fmt=fmt.upper(),
+                    taxa=f"{len(order)} taxon" if len(order) == 1 else f"{len(order)} taxa",
+                    time=time.strftime("%H:%M")))
+        else:
+            st.error(T["failed"])
+            st.code(log, language=None)
+    exp = st.session_state.get("export")
+    if isinstance(exp, dict):
+        if exp["sig"] != now_sig:
+            st.warning(T["export_stale"])
+        else:
+            mime = {"png": "image/png", "tif": "image/tiff", "pdf": "application/pdf",
+                    "svg": "image/svg+xml"}[exp["name"].rsplit(".", 1)[-1]]
+            st.download_button(T["download"].format(name=exp["name"]), exp["data"],
+                               file_name=exp["name"], mime=mime, type="primary")
+            if exp.get("record"):
+                st.download_button(T["record_download"], exp["record"].encode("utf-8"),
+                                   file_name=exp["record_name"], mime="text/plain",
+                                   help=T["record_help"])
+            st.caption(exp["summary"])
+            st.caption(T["saved_copy"].format(folder=EXPORT_DIR))
+
+
+def main_area(model):
+    """The three tabs of the main area."""
+    n_inc = int(model.view_df["Include"].sum()) if len(model.view_df) else 0
+    # fixed titles: a title that changes (e.g. a count) makes Streamlit jump
+    # back to the first tab after every edit in the points table
+    t_prev, t_pts, t_exp = st.tabs([T["main_preview"], T["main_points_title"],
+                                    T["main_export"]])
+    with t_pts:
+        points_table_tab(model)
+    pts, order = points_for_map(model)     # after the table's edits
+    with t_prev:
+        preview_tab(model, pts, order, n_inc)
+    with t_exp:
+        export_tab(model, pts, order)

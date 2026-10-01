@@ -1,0 +1,462 @@
+"""Rivers (HydroRIVERS), lakes (HydroLAKES / Natural Earth) and basins
+(HydroBASINS). Large files are indexed once for fast reading."""
+from __future__ import annotations
+
+
+import math
+import re
+from pathlib import Path
+
+import numpy as np
+
+from .geo import memo, natural_earth, read_geoms, shapefile_complete
+
+def find_rivers_file(path):
+    """The HydroRIVERS shapefile in a folder (or the file itself), or None.
+    Only files named HydroRIVERS... are accepted: any other shapefile in the
+    folder (e.g. Natural Earth borders) must never be mistaken for rivers."""
+    p = Path(path).expanduser()
+    if p.is_file():
+        return p if p.name.lower().startswith("hydrorivers") else None
+    from .storage import prepared
+    ready = [d for d, _ in prepared(p, "rivers")] if p.is_dir() else []
+    if ready:
+        return ready[0]
+    from .storage import find_data
+    hits = find_data(p, "HydroRIVERS*.shp") if p.is_dir() else []
+    hits = [h for h in hits if ".partial" not in str(h) and shapefile_complete(h)]
+    return hits[0] if hits else None
+
+
+def shp_bounds(shp):
+    """(west, south, east, north) from a shapefile's header (instant), or
+    from the info of a prepared copy."""
+    import struct
+    if Path(shp).is_dir():
+        from .storage import _info
+        info = _info(shp)
+        return tuple(info["bounds"]) if info else None
+    try:
+        with open(shp, "rb") as fh:
+            head = fh.read(68)
+        return struct.unpack("<4d", head[36:68])
+    except (OSError, struct.error):
+        return None
+
+
+def by_overlap(files, box):
+    """The files whose area overlaps the box, most overlap first. Used so that
+    with several regions installed (e.g. South America and Africa) the data
+    for the map's own area are used."""
+    if box is None:
+        return list(files)
+    w, s, e, n = box
+    scored = []
+    for f in files:
+        b = shp_bounds(f)
+        if b is None:
+            continue
+        ow_ = max(0.0, min(e, b[2]) - max(w, b[0]))
+        oh = max(0.0, min(n, b[3]) - max(s, b[1]))
+        if ow_ * oh > 0 or (ow_ >= 0 and oh >= 0 and (e - w) * (n - s) == 0
+                            and b[0] <= w <= b[2] and b[1] <= s <= b[3]):
+            scored.append((ow_ * oh, f))
+    return [f for _, f in sorted(scored, key=lambda t: -t[0])]
+
+
+def rivers_files(path, extent):
+    """All river data sets that cover part of the map, most coverage first:
+    compact prepared copies (0.19+) and full HydroRIVERS shapefiles."""
+    from .storage import prepared
+    p = Path(path).expanduser()
+    if p.is_file():
+        return [p] if p.name.lower().startswith("hydrorivers") else []
+    hits = [d for d, _ in prepared(p, "rivers")] if p.is_dir() else []
+    have = {d.name.lower() for d in hits}
+    from .storage import find_data
+    for h in (find_data(p, "HydroRIVERS*.shp") if p.is_dir() else []):
+        if ".partial" in str(h) or "prepared" in h.parts or not shapefile_complete(h):
+            continue
+        if h.stem.lower() not in have:
+            hits.append(h)
+    w, e, s, n = extent
+    return by_overlap(hits, (w, s, e, n))
+
+
+def map_area_km2(extent):
+    w, e, s, n = extent
+    return ((e - w) * 111.32 * math.cos(math.radians((s + n) / 2))
+            * (n - s) * 110.57)
+
+
+RIVER_CLASSES = (0, 100, 1000, 10000)     # drainage-area classes, km2
+CHUNK = 200_000
+
+
+def _savez(path, **arrays):
+    """Write an .npz completely or not at all (temporary file, then rename),
+    so a full disk or a crash never leaves a damaged index behind."""
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "wb") as fh:
+        np.savez(fh, **arrays)
+    tmp.replace(path)
+
+
+def _load_npz(path, rebuild):
+    """Read an index; if it is damaged, delete it and build it again."""
+    try:
+        return dict(np.load(path, allow_pickle=True))
+    except Exception:  # noqa: BLE001 - damaged: BadZipFile, EOFError, ...
+        print(f"Index {path.name} was damaged - preparing it again.")
+        path.unlink(missing_ok=True)
+        rebuild()
+        return dict(np.load(path, allow_pickle=True))
+
+
+def river_index(shp, cache_dir, progress=None):
+    """Split HydroRIVERS once into drainage-area classes with bounding boxes,
+    so any later area/detail is read in seconds instead of scanning the file."""
+    folder = (Path(cache_dir) / "rivers_index"
+              / f"{shp.stem}_{int(shp.stat().st_mtime)}")
+    if (folder / "done").exists():
+        return folder
+    build_river_classes(shp, folder, progress)
+    (folder / "done").touch()
+    return folder
+
+
+def build_river_classes(shp, folder, progress=None):
+    """Write HydroRIVERS split by drainage-area class (with bounding boxes)
+    into `folder`: what the maps read."""
+    import pyogrio
+    import pyogrio.raw
+    import shapely
+    folder = Path(folder)
+    print(f"Preparing {shp.name} for fast reading (once, a few minutes)...")
+    n = pyogrio.read_info(str(shp))["features"]
+    parts = {k: {"xy": [], "cnt": [], "bbox": [], "area": []}
+             for k in range(len(RIVER_CLASSES))}
+    for start in range(0, n, CHUNK):
+        res = pyogrio.raw.read(str(shp), columns=["UPLAND_SKM"],
+                               skip_features=start, max_features=CHUNK)
+        geoms = shapely.from_wkb(res[-2])
+        area = np.asarray(res[-1][0], dtype="float64")
+        coords, idx = shapely.get_coordinates(geoms, return_index=True)
+        cnt = np.bincount(idx, minlength=len(geoms))
+        bounds = shapely.bounds(geoms)
+        cls = np.clip(np.searchsorted(RIVER_CLASSES, area, side="right") - 1,
+                      0, len(RIVER_CLASSES) - 1)
+        for k in parts:
+            m = cls == k
+            parts[k]["xy"].append(coords[m[idx]].astype("float32"))
+            parts[k]["cnt"].append(cnt[m])
+            parts[k]["bbox"].append(bounds[m].astype("float32"))
+            parts[k]["area"].append(area[m].astype("float32"))
+        print(f"  {min(start + CHUNK, n)}/{n} reaches")
+        if progress:
+            progress(min(start + CHUNK, n), n)
+    folder.mkdir(parents=True, exist_ok=True)
+    for k, d in parts.items():
+        cnt = np.concatenate(d["cnt"]) if d["cnt"] else np.zeros(0, int)
+        _savez(folder / f"class_{k}.npz",
+                 xy=np.concatenate(d["xy"]) if d["xy"] else np.zeros((0, 2), "f4"),
+                 off=np.concatenate([[0], np.cumsum(cnt)]).astype("int64"),
+                 bbox=np.concatenate(d["bbox"]) if d["bbox"] else np.zeros((0, 4), "f4"),
+                 area=np.concatenate(d["area"]) if d["area"] else np.zeros(0, "f4"))
+    return folder
+
+
+def _redo_rivers(folder, shp, cache_dir):
+    import shutil
+    shutil.rmtree(folder, ignore_errors=True)
+    river_index(shp, cache_dir)
+
+
+def load_rivers(path, extent, min_upland, cache_dir, tolerance=0.0):
+    """Reaches in the extent draining >= min_upland km2, simplified to the
+    given tolerance (degrees; about half a printed pixel)."""
+    shps = rivers_files(path, extent)
+    if not shps:
+        if find_rivers_file(path) is None:
+            print("WARNING: rivers are switched on but no HydroRIVERS file was "
+                  "found - the map is drawn without rivers (download it under "
+                  "Data folder).")
+        else:
+            print("WARNING: the HydroRIVERS region(s) on this computer do not cover "
+                  "this map - download the region of the map under Data folder.")
+        return [], np.zeros(0)
+    if len(shps) == 1:
+        return _load_rivers_one(shps[0], extent, min_upland, cache_dir, tolerance)
+    lines, areas = [], []
+    for shp in shps:              # a map across two regions uses both
+        ln, ar = _load_rivers_one(shp, extent, min_upland, cache_dir, tolerance)
+        lines += list(ln)
+        areas.append(ar)
+    return lines, np.concatenate(areas) if areas else np.zeros(0)
+
+
+def _load_rivers_one(shp, extent, min_upland, cache_dir, tolerance):
+    import shapely
+    print(f"Rivers from {Path(shp).name}")
+    folder = Path(shp) if Path(shp).is_dir() else river_index(shp, cache_dir)
+    key = (str(folder), tuple(extent), float(min_upland), round(tolerance, 9))
+
+    def make():
+        w, e, s, n = extent
+        lines, areas = [], []
+        for k, lo in enumerate(RIVER_CLASSES):
+            hi = RIVER_CLASSES[k + 1] if k + 1 < len(RIVER_CLASSES) else np.inf
+            if hi <= min_upland:
+                continue
+            d = memo("rivcls", (str(folder), k), 4,
+                     lambda k=k: _load_npz(folder / f"class_{k}.npz",
+                                           lambda: _redo_rivers(folder, shp,
+                                                                cache_dir)))
+            b = d["bbox"]
+            sel = np.flatnonzero((d["area"] >= min_upland) & (b[:, 2] >= w)
+                                 & (b[:, 0] <= e) & (b[:, 3] >= s) & (b[:, 1] <= n))
+            off, xy = d["off"], d["xy"]
+            lines += [xy[off[i]:off[i + 1]] for i in sel]
+            areas.append(d["area"][sel])
+        area = np.concatenate(areas) if areas else np.zeros(0)
+        if tolerance > 0 and lines:
+            geoms = shapely.simplify(
+                shapely.linestrings(np.concatenate(lines),
+                                    indices=np.repeat(np.arange(len(lines)),
+                                                      [len(l) for l in lines])),
+                tolerance, preserve_topology=False)
+            coords, idx = shapely.get_coordinates(geoms, return_index=True)
+            lines = np.split(coords, np.flatnonzero(np.diff(idx)) + 1)
+        return lines, area
+    return memo("rivers", key, 4, make)
+
+
+def draw_rivers(ax, lines, area, min_upland, width_range, color, alpha):
+    from matplotlib.collections import LineCollection
+    if len(lines) == 0:
+        print("No river reaches in this extent above the size threshold.")
+        return
+    a_max = max(float(area.max()), min_upland * 10)
+    t = np.log(np.maximum(area, min_upland) / min_upland) / math.log(a_max / min_upland)
+    wmin, wmax = width_range
+    widths = wmin + (wmax - wmin) * np.clip(t, 0, 1)
+    order = np.argsort(area)  # small rivers first, big ones drawn on top
+    lc = LineCollection([lines[i] for i in order], linewidths=widths[order],
+                        colors=color, alpha=alpha, capstyle="round",
+                        joinstyle="round", zorder=2)
+    ax.add_collection(lc)
+    print(f"Drew {len(lines)} river reaches")
+
+
+
+def _find_lakes_file(source):
+    """The HydroLAKES shapefile in a folder (or the file itself), or None."""
+    p = Path(source).expanduser()
+    if p.is_file():
+        return p if p.name.lower().startswith("hydrolakes") else None
+    from .storage import prepared
+    ready = [d for d, _ in prepared(p, "lakes")] if p.is_dir() else []
+    if ready:
+        return ready[0]
+    from .storage import find_data
+    hits = find_data(p, "HydroLAKES*.shp") if p.is_dir() else []
+    hits = [h for h in hits if ".partial" not in str(h) and shapefile_complete(h)]
+    return hits[0] if hits else None
+
+
+def lakes_index(shp, cache_dir, progress=None):
+    """All HydroLAKES lakes >= 1 km2 with bounding boxes, prepared once."""
+    import pyogrio
+    import pyogrio.raw
+    import shapely
+    f = (Path(cache_dir) / "lakes_index"
+         / f"{shp.stem}_{int(shp.stat().st_mtime)}.npz")
+    if not f.exists():
+        print(f"Preparing {shp.name} for fast reading (once, a few minutes)...")
+        n = pyogrio.read_info(str(shp))["features"]
+        wkb, bbox, area = [], [], []
+        for start in range(0, n, CHUNK):
+            res = pyogrio.raw.read(str(shp), columns=["Lake_area"],
+                                   skip_features=start, max_features=CHUNK)
+            a = np.asarray(res[-1][0], dtype="float64")
+            m = a >= 1.0
+            g = shapely.from_wkb(res[-2][m])
+            wkb.append(np.array(shapely.to_wkb(g), dtype=object))
+            bbox.append(shapely.bounds(g).astype("float32"))
+            area.append(a[m].astype("float32"))
+            if progress:
+                progress(min(start + CHUNK, n), n)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        _savez(f, wkb=np.concatenate(wkb), bbox=np.concatenate(bbox),
+               area=np.concatenate(area))
+    return f
+
+
+def load_lakes(source, extent, min_area, data_dir, cache_dir):
+    """Lake/reservoir polygons: 'naturalearth' or a HydroLAKES shapefile/folder."""
+    return load_lakes_used(source, extent, min_area, data_dir, cache_dir)[0]
+
+
+def load_lakes_used(source, extent, min_area, data_dir, cache_dir):
+    """(polygons, what was actually loaded): the second item is
+    {'loaded': bool, 'files': [...]} - 'loaded' means the data were available
+    for this map (even if no lake is large enough to be drawn)."""
+    import pyogrio.raw
+    import shapely
+    w, e, s, n = extent
+    if source == "naturalearth":
+        g = read_geoms(natural_earth("lakes", data_dir), (w, s, e, n))
+        print(f"Lakes: {len(g)} Natural Earth polygons")
+        return g, {"loaded": True, "files": ["ne_10m_lakes"]}
+    from .storage import prepared
+    ready = [(d, i) for d, i in (prepared(source, "lakes")
+                                 if Path(str(source)).expanduser().is_dir() else [])
+             if i["bounds"][2] >= w and i["bounds"][0] <= e
+             and i["bounds"][3] >= s and i["bounds"][1] <= n]
+    if ready:                          # compact copies hold every lake (>= 10 ha)
+        parts = []
+        for d, _ in ready:
+            z = memo("lakeprep", str(d), 2, lambda d=d: dict(
+                np.load(d / "lakes.npz", allow_pickle=True)))
+            b = z["bbox"]
+            sel = np.flatnonzero((z["area"] >= min_area) & (b[:, 2] >= w)
+                                 & (b[:, 0] <= e) & (b[:, 3] >= s) & (b[:, 1] <= n))
+            parts.append(shapely.from_wkb(z["wkb"][sel]))
+        g = np.concatenate(parts) if parts else shapely.from_wkb(
+            np.array([], dtype=object))
+        print(f"Lakes: {len(g)} polygons >= {min_area:g} km2 "
+              f"({', '.join(d.name for d, _ in ready)})")
+        return g, {"loaded": True, "files": [d.name for d, _ in ready]}
+    shp = _find_lakes_file(source)
+    if shp is not None and shp.is_dir():
+        shp = None                  # prepared copies exist but not for this map
+    if shp is None:
+        print("WARNING: detailed lakes are switched on but no HydroLAKES data "
+              "cover this map - the map is drawn without them (download them "
+              "next to the lakes option).")
+        return shapely.from_wkb(np.array([], dtype=object)), {"loaded": False,
+                                                              "files": []}
+    if min_area < 1.0:   # below the index threshold: read the file directly
+        res = pyogrio.raw.read(str(shp), columns=["Lake_area"], bbox=(w, s, e, n),
+                               where=f"Lake_area >= {min_area}")
+        g = shapely.from_wkb(res[-2])
+    else:
+        f = lakes_index(shp, cache_dir)
+        d = memo("lakeidx", str(f), 1,
+                 lambda: _load_npz(f, lambda: lakes_index(shp, cache_dir)))
+        b = d["bbox"]
+        sel = np.flatnonzero((d["area"] >= min_area) & (b[:, 2] >= w)
+                             & (b[:, 0] <= e) & (b[:, 3] >= s) & (b[:, 1] <= n))
+        g = shapely.from_wkb(d["wkb"][sel])
+    print(f"Lakes: {len(g)} polygons >= {min_area:g} km2")
+    return g, {"loaded": True, "files": [Path(shp).name]}
+
+
+# ------------------------------------------------------------------ basins
+def find_basins_file(path, level, box=None):
+    """Locate the HydroBASINS shapefile for a level: unzipped or still zipped.
+    With several regions installed, the one covering `box` is chosen."""
+    import zipfile
+    p = Path(path).expanduser()
+    if p.is_file() and p.suffix.lower() == ".shp":
+        return p
+    pat = re.compile(rf"hybas.*lev{level:02d}.*\.shp$", re.IGNORECASE)
+    root = p if p.is_dir() else p.parent
+    from .storage import data_files
+    hits = sorted(f for f in data_files(root) if pat.search(f.name)
+                  and ".partial" not in str(f))
+    if hits:
+        covering = by_overlap(hits, box) if box else hits
+        if covering:
+            return covering[0]
+        print("WARNING: the HydroBASINS region(s) on this computer do not cover "
+              "the points - download the region of the map under Data folder.")
+        return None
+    zips = [p] if p.suffix.lower() == ".zip" else sorted(
+        f for f in data_files(root) if f.suffix.lower() == ".zip"
+        and "hybas" in f.name.lower())
+    for z in zips:
+        with zipfile.ZipFile(z) as zf:
+            inner = next((n for n in zf.namelist() if pat.search(n)), None)
+        if inner:
+            print(f"Reading HydroBASINS directly from {z.name}")
+            return f"/vsizip/{z.resolve().as_posix()}/{inner}"
+    seen = sorted({f.name for f in data_files(root) if "hybas" in f.name.lower()})
+    msg = f"No HydroBASINS level {level} shapefile found in {root.resolve()}."
+    if seen:
+        msg += ("\nFiles with 'hybas' in the name that I did find:\n  "
+                + "\n  ".join(seen[:15])
+                + "\nIf these end in .gdb, the geodatabase version was downloaded;"
+                  " please download the shapefile version instead.")
+    else:
+        msg += "\nNo file with 'hybas' in its name is in this folder or below it."
+    print("WARNING: " + msg.replace("\n", " "))
+    return None
+
+
+_NO_INDEX = set()     # shapefiles whose spatial index cannot be used
+
+
+def _read_bbox(shp, columns, bbox):
+    """Read the features of a shapefile inside a box. Some copies of
+    HydroBASINS come with an ESRI spatial index (.sbn) that GDAL cannot read
+    ('Invalid node descriptor size in .sbn'); then the whole file is read
+    without the index and the box is applied here instead."""
+    import os
+    import pyogrio
+    import pyogrio.raw
+    import shapely
+    if str(shp) not in _NO_INDEX:
+        # GDAL would also print the index problem in the terminal: keep quiet
+        pyogrio.set_gdal_config_options({"CPL_LOG": os.devnull})
+        try:
+            return pyogrio.raw.read(str(shp), columns=columns, bbox=bbox)
+        except Exception as exc:  # noqa: BLE001 - index problem: read without it
+            _NO_INDEX.add(str(shp))           # don't try the index again
+            print(f"Note: the spatial index next to {Path(shp).name} could not "
+                  f"be used ({str(exc).splitlines()[0]}); reading the file "
+                  f"without it.")
+        finally:
+            pyogrio.set_gdal_config_options({"CPL_LOG": None})
+    res = memo("shpall", (str(shp), tuple(columns)), 2,
+               lambda: pyogrio.raw.read(str(shp), columns=columns))
+    geoms = shapely.from_wkb(res[-2])
+    keep = shapely.intersects(geoms, shapely.box(*bbox))
+    return (*res[:-2], res[-2][keep], [f[keep] for f in res[-1]])
+
+
+def basins_for_points(path, level, pts, ids=None):
+    """Union of the HydroBASINS polygons that contain the points (or given IDs)."""
+    import pyogrio.raw
+    import shapely
+    box = None
+    if pts:
+        lo = [q[0] for q in pts]
+        la = [q[1] for q in pts]
+        box = (min(lo), min(la), max(lo), max(la))
+    shp = find_basins_file(path, level, box)
+    if shp is None:
+        return None
+    if ids:
+        where = "HYBAS_ID IN (" + ",".join(str(int(i)) for i in ids) + ")"
+        res = pyogrio.raw.read(str(shp), columns=["HYBAS_ID"], where=where)
+        geoms = shapely.from_wkb(res[-2])
+        found = [int(v) for v in res[-1][0]]
+    else:
+        if not pts:
+            print("Basins: no points on the map, so no basin to highlight.")
+            return None
+        lons = np.array([q[0] for q in pts])
+        lats = np.array([q[1] for q in pts])
+        bbox = (lons.min(), lats.min(), lons.max(), lats.max())
+        res = _read_bbox(shp, ["HYBAS_ID"], bbox)
+        cand = shapely.from_wkb(res[-2])
+        keep = [i for i, g in enumerate(cand)
+                if shapely.contains_xy(g, lons, lats).any()]
+        geoms = cand[keep]
+        found = [int(res[-1][0][i]) for i in keep]
+    print(f"Basins (HydroBASINS level {level}): highlighting HYBAS_ID "
+          + ", ".join(map(str, found)))
+    if len(geoms) == 0:
+        return None
+    return shapely.union_all(shapely.simplify(geoms, 0.01))
