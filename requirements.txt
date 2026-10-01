@@ -1,7 +1,7 @@
 # Minimum versions Mapará is tested with
 numpy>=1.26
 matplotlib>=3.8
-rasterio>=1.4
+rasterio>=1.5.1
 pyogrio>=0.10
 shapely>=2.0
 certifi
