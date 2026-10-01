@@ -11,7 +11,7 @@ authors:
     affiliation: "Museu Nacional, Universidade Federal do Rio de Janeiro"
 # Replace YOUR-GITHUB-NAME below with your GitHub user name after creating
 # the repository (see the setup guide).
-repository-code: "https://github.com/YOUR-GITHUB-NAME/mapara"
+repository-code: "https://github.com/Cristiano-Moreira/mapara"
 keywords:
   - distribution maps
   - fish systematics
