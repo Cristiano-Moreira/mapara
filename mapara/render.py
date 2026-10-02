@@ -186,7 +186,7 @@ def make_figure(c):
     return aspect
 
 
-MAX_RELIEF_CELLS = 150e6      # about 3 GB while shading
+MAX_RELIEF_CELLS = 150e6      # upper bound; see memory.relief_cell_limit()
 
 
 def _draw_plain(c):
@@ -211,6 +211,10 @@ def draw_background(c, aspect):
         # exported file always use the same data.
         pixel_arcsec = (east - west) * 3600 / (c.map_w * (a.auto_dpi or a.dpi))
         source, dem_res = a.elevation, c.res
+        # decide the source now (Auto -> Copernicus or ETOPO), so drawing, notice
+        # and record all name the source actually used or attempted
+        if not a.dem and source == "auto" and not a.max_quality:
+            source = elevation_source(c.extent, "auto", pixel_arcsec)
         if a.max_quality:
             ss, budget = 2.0, 80e6                   # relief pixels (memory guard)
             cells = (east - west) / (c.res / ss) * (north - south) / (c.res / ss)
@@ -223,8 +227,10 @@ def draw_background(c, aspect):
                 source = ("merged" if elevation_source(c.extent, "auto", pixel_arcsec)
                           == "etopo" else "copernicus")
         cells = (east - west) / dem_res * (north - south) / dem_res
-        if cells > MAX_RELIEF_CELLS:          # would need several GB of memory
-            dem_res *= math.sqrt(cells / MAX_RELIEF_CELLS)
+        from .memory import relief_cell_limit
+        limit = relief_cell_limit()           # what fits in THIS computer's memory
+        if cells > limit:
+            dem_res *= math.sqrt(cells / limit)
             print(f"WARNING: the relief was computed at {dem_res * 3600:.0f}″ instead "
                   f"of the export resolution, to stay within memory - use a lower "
                   f"dpi or a smaller figure for full detail")
@@ -258,8 +264,8 @@ def draw_background(c, aspect):
             ax.set_aspect(aspect)
             return
         print(f"Elevation source: {getattr(grid, 'source', '?')}")
-        _record_relief(c, getattr(grid, "source", "?"))
         c.grid = grid
+        _record_relief(c, getattr(grid, "source", "?"))
         img = shaded_relief(grid, a.preset, a.exaggeration, a.green,
                             sea=sea_mask(grid, a.data_dir))
         ax.imshow(img, extent=(grid.west, grid.west + grid.ncols * grid.res,
@@ -323,10 +329,15 @@ def _record_relief(c, source):
               "15 arc-second", "etopo", "NOAA National Centers for Environmental "
               "Information")
     if source == "files":
+        g = c.grid
+        cov = getattr(g, "coverage", 1.0) if g is not None else 1.0
         c.use("Relief", "own elevation file(s)",
               ", ".join(f"{Path(f).name} (sha256 {file_hash(f)[:12]})"
-                        for f in (a.dem or [])), None, "",
-              files=[Path(f).name for f in (a.dem or [])])
+                        for f in (a.dem or [])) + f"; {cov * 100:.0f}% of the map",
+              None, "", files=[Path(f).name for f in (a.dem or [])])
+        fill = getattr(g, "fill", None) if g is not None else None
+        if fill:
+            _record_relief(c, fill)
 
 
 def _record_ne(c, what, layer):
@@ -737,8 +748,11 @@ def _render(args):
     fit_final_width(c)
     draw_river_names(c)                # after the final size: letters in points
     draw_signature(c)
+    meta = citation_metadata(args.output)
+    if "pil_kwargs" in meta:                     # TIFF: lossless, much smaller
+        meta["pil_kwargs"]["compression"] = "tiff_lzw"
     c.fig.savefig(args.output, dpi=args.dpi, bbox_inches="tight", pad_inches=0.05,
-                  **citation_metadata(args.output))
+                  **meta)
     print(f"Saved {args.output}")
     return {"extent": tuple(c.extent), "inside": len(c.inside),
             "outside": len(c.pts) - len(c.inside), "used": c.used,

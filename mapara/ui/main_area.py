@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import time
+from pathlib import Path
 
 import streamlit as st
 from PIL import Image
@@ -112,11 +113,12 @@ def points_table_tab(model):
                        "application/vnd.google-earth.kml+xml", width="stretch")
 
 
-def _load_example():
-    """Copy the example records into the files list and open them."""
+def _load_example(path=None):
+    """Copy an example file into the files list and open it."""
     import shutil
-    dest = UPLOAD_DIR / EXAMPLE_FILE.name
-    shutil.copy(EXAMPLE_FILE, dest)
+    src = Path(path) if path else EXAMPLE_FILE
+    dest = UPLOAD_DIR / src.name
+    shutil.copy(src, dest)
     s = st.session_state
     s.prev_files = sorted(set(s.get("prev_files", [])) | {dest.name})
     s.group_mode = "species"
@@ -131,11 +133,14 @@ def welcome():
         for i, c in enumerate(cols, start=1):
             c.markdown(f"**{i} · {T[f'step{i}_t']}**")
             c.markdown(f"<small>{T[f'step{i}_d']}</small>", unsafe_allow_html=True)
-        c1, c2, _ = st.columns([2, 2, 3])
+        c1, c2, c3 = st.columns(3)
         c1.button(T["try_example"], type="primary", on_click=_load_example,
                   disabled=not EXAMPLE_FILE.exists(), width="stretch")
+        example2 = EXAMPLE_FILE.with_name("Scleromystax_RJ.kml")
+        c2.button(T["try_example2"], on_click=_load_example, args=(str(example2),),
+                  disabled=not example2.exists(), width="stretch")
         if MANUAL_FILE.exists():
-            c2.download_button(T["manual_btn"], MANUAL_FILE.read_bytes(),
+            c3.download_button(T["manual_btn"], MANUAL_FILE.read_bytes(),
                                file_name=MANUAL_FILE.name, mime="application/pdf",
                                width="stretch")
         st.caption(T["example_note"])
@@ -345,8 +350,23 @@ def export_tab(model, pts, order):
                                       sort_keys=True, default=str)
                            + str(st.session_state.get("data_ver", 0))).encode()
                           ).hexdigest()
+    # before creating: will it fit in this computer's memory?
+    from mapara import memory
+    w, e, s_, n_ = (st.session_state.get("last_render") or {}).get("extent") or \
+        (0, 1, 0, 1)
+    import math as _m
+    ratio = (n_ - s_) / max((e - w) * _m.cos(_m.radians((n_ + s_) / 2)), 1e-9)
+    need = memory.export_mb(st.session_state.width_cm,
+                            st.session_state.width_cm * ratio, dpi,
+                            relief=st.session_state.relief, max_quality=maxq)
+    safe = memory.safe_mb()
+    too_big = safe is not None and need > safe and fmt in ("png", "tif")
+    if too_big:
+        st.warning(T["mem_warning"].format(need=need / 1000, have=safe / 0.4 / 1000))
+        st.checkbox(T["mem_anyway"], key="mem_anyway")
     if st.button(T["create"], type="primary",
-                 disabled=not (pts or not st.session_state.auto_extent)):
+                 disabled=not (pts or not st.session_state.auto_extent)
+                 or (too_big and not st.session_state.get("mem_anyway"))):
         out = EXPORT_DIR / f"{fname or 'map'}.{fmt}"
         st.session_state.pop("export", None)          # never offer an old file
         with st.spinner(T["drawing"]):
@@ -359,7 +379,7 @@ def export_tab(model, pts, order):
             rec_file = out.with_name(out.stem + "_record.txt")
             rec_file.write_text(record, encoding="utf-8")
             st.session_state.export = dict(
-                name=out.name, data=out.read_bytes(), sig=now_sig,
+                name=out.name, path=str(out), sig=now_sig,
                 record=record, record_name=rec_file.name,
                 summary=T["export_summary"].format(
                     n=len(pts), dpi=dpi, fmt=fmt.upper(),
@@ -375,8 +395,11 @@ def export_tab(model, pts, order):
         else:
             mime = {"png": "image/png", "tif": "image/tiff", "pdf": "application/pdf",
                     "svg": "image/svg+xml"}[exp["name"].rsplit(".", 1)[-1]]
-            st.download_button(T["download"].format(name=exp["name"]), exp["data"],
-                               file_name=exp["name"], mime=mime, type="primary")
+            # read from the file only when downloaded (never kept in memory)
+            st.download_button(T["download"].format(name=exp["name"]),
+                               lambda p=exp["path"]: open(p, "rb").read(),
+                               file_name=exp["name"], mime=mime, type="primary",
+                               on_click="ignore", key="dl_export")
             if exp.get("record"):
                 st.download_button(T["record_download"], exp["record"].encode("utf-8"),
                                    file_name=exp["record_name"], mime="text/plain",

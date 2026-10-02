@@ -261,13 +261,13 @@ def space_panel():
     for key, size, owned, ext in items:
         if size <= 0 and ext <= 0:
             continue
-        c1, c2 = st.columns([3.2, 1.3], vertical_alignment="center")
-        extra = f"  \n<small>{T['space_yours'].format(size=_mb(ext))}</small>" if ext else ""
-        c1.markdown(f"{T['space_items'][key]} · **{_mb(size + ext)}**  \n"
-                    f"<small>{T['space_after'][key]}</small>{extra}",
-                    unsafe_allow_html=True)
+        # one line for name and size, the explanation small, the button below
+        # (side-by-side columns are too narrow in the sidebar)
+        st.markdown(f"{T['space_items'][key]} · **{_mb(size + ext)}**", unsafe_allow_html=True)
+        extra = f" {T['space_yours'].format(size=_mb(ext))}" if ext else ""
+        st.caption(T["space_after"][key] + extra)
         if size > 0:
-            with c2.popover(T["space_remove"], width="stretch"):
+            with st.popover(T["space_remove"], width="stretch"):
                 st.caption(T["space_confirm"].format(what=T["space_items"][key],
                                                      size=_mb(size)))
                 st.button(T["space_remove_yes"], key=f"rm_{key}", on_click=_remove,

@@ -1,10 +1,10 @@
 #!/bin/bash
 # Double-click to start Mapara. Close this window to stop it.
 cd "$(dirname "$0")"
-# Choose the Python to use: a tested version (3.13, 3.12, 3.11) if present,
+# Choose the Python to use: a tested version (3.13, 3.12) if present,
 # otherwise python3. Installer and launcher use the same rule.
 PY=""
-for v in 3.13 3.12 3.11; do
+for v in 3.13 3.12; do
   if command -v "python$v" >/dev/null 2>&1; then PY="python$v"; break; fi
 done
 [ -z "$PY" ] && PY="python3"

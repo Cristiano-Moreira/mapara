@@ -17,3 +17,4 @@ from . import openwater                                             # noqa: F401
 from . import rivernames                                            # noqa: F401
 from . import provenance                                            # noqa: F401
 from .layout import countries_with_states                            # noqa: F401
+from .elevation import looks_like_elevation                         # noqa: F401

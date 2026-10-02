@@ -50,7 +50,9 @@ def build_args(model, points, order, output, dpi, max_quality=False):
     a.legend_italic = s.legend_italic
     a.extent = None if s.auto_extent else [s.ext_w, s.ext_e, s.ext_s, s.ext_n]
     a.margin = s.margin
-    a.dem = [s.dem_file] if s.dem_file.strip() else None
+    from .own_relief import check, wanted
+    usable, _ = check(wanted())
+    a.dem = usable or None
     a.elevation = s.elevation
     a.preset, a.green, a.exaggeration = s.preset, s.green, s.exaggeration
     a.relief, a.land_color, a.sea_color = s.relief, s.land_color, s.sea_color

@@ -104,7 +104,7 @@ _COORD = re.compile(
     r"^\s*(?P<h1>[NSEWLO])?\s*(?P<sign>[+-])?\s*"
     r"(?P<d>\d+(?:\.\d+)?)\s*(?:[°º˚d]\s*)?"
     r"(?:(?P<m>\d+(?:\.\d+)?)\s*(?:['′’m]\s*)?)?"
-    r"(?:(?P<s>\d+(?:\.\d+)?)\s*(?:\"|″|”|''|′′|s)?\s*)?"
+    r"(?:(?P<s>\d+(?:\.\d+)?)\s*(?:\"|″|”|''|′′|s(?=\s*[NSEWLO]))?\s*)?"
     r"(?P<h2>[NSEWLO])?\s*$", re.IGNORECASE)
 
 
@@ -124,6 +124,10 @@ def parse_coord(text, axis):
     m = _COORD.match(t)
     if not m:
         raise ValueError(f"cannot read '{raw}'")
+    if m.group("h2") == "s" and re.search(r"\d\s*m", t):
+        # "22d45m30s": the final s could be seconds or South - never guess
+        raise ValueError(f"unclear hemisphere in '{raw}': add N or S (or a minus "
+                         f"sign) after the seconds")
     h1, h2 = (m.group("h1") or "").upper(), (m.group("h2") or "").upper()
     if h1 and h2:
         raise ValueError(f"two hemisphere letters in '{raw}'")

@@ -1,4 +1,6 @@
 """The 2 · Map and 3 · Layout tabs of the sidebar."""
+from pathlib import Path
+
 import streamlit as st
 
 from mapara import engine as rm
@@ -6,7 +8,9 @@ from mapara import engine as rm
 from .config import (APP_DIR, BASIN_LEVELS, INTERVALS, LAKE_STEPS, RIVER_STEPS)
 from .data import freeze_extent
 from .downloads import _extent, hydro_panel, missing_here, open_water_panel, space_panel
-from .project import dem_problem, use_builtin_relief
+from .own_relief import available as own_available, check as own_check
+from .own_relief import use_builtin as own_use_builtin, wanted as own_wanted
+from .project import dem_problem
 from .state import keep_valid
 from .river_names import river_names_section
 from .texts import T
@@ -39,17 +43,33 @@ def map_tab(model):
             c2.number_input(T["n_deg"], key="ext_n", step=0.5, format="%.2f")
             st.caption(T["neg_note"])
 
-    with st.expander(f"{T['relief']} · {s.preset if s.relief else 'off'}",
-                     key="exp_relief"):
+    usable, problems = own_check(own_wanted())
+    if not s.relief:
+        relief_lbl = "off"
+    elif usable:
+        relief_lbl = T["own_title"].format(names=", ".join(Path(f).name for f in usable))
+    else:
+        relief_lbl = T["preset_names"].get(s.preset, s.preset)
+    with st.expander(f"{T['relief']} · {relief_lbl}", key="exp_relief"):
         missing_dem = dem_problem()
         if missing_dem:
             st.warning(T["proj_incomplete"].format(name=missing_dem))
-            st.button(T["proj_use_builtin"], on_click=use_builtin_relief,
-                      width="stretch")
             model.notices.append(T["proj_incomplete"].format(name=missing_dem))
+        # own files: always visible (also with Advanced off), with a way back
+        for name, why in problems:
+            msg = T["own_problem"].format(name=name, why=why)
+            st.warning(msg)
+            model.notices.append(msg)
+        if missing_dem or problems:
+            st.button(T["proj_use_builtin"], on_click=own_use_builtin,
+                      width="stretch", key="own_builtin")
+        elif usable and s.relief:
+            st.caption(T["own_active"].format(names=", ".join(Path(f).name
+                                                             for f in usable)))
         st.checkbox(T["relief_show"], key="relief", help=T["relief_show_help"])
         if s.relief:
-            st.selectbox(T["palette"], list(rm.PRESETS), key="preset")
+            st.selectbox(T["palette"], list(rm.PRESETS), key="preset",
+                         format_func=lambda k: T["preset_names"].get(k, k))
             st.slider(T["green"], 0.4, 2.0, key="green", step=0.1,
                       help=T["green_help"])
             if s.advanced:
@@ -57,6 +77,11 @@ def map_tab(model):
                 st.selectbox(T["elev"], ["auto", "copernicus", "etopo"],
                              key="elevation", format_func=T["elev_opts"].get,
                              help=T["elev_help"])
+                files = own_available()
+                keep_valid("dem_pick", files)
+                st.multiselect(T["own_pick"], files, key="dem_pick",
+                               placeholder=T["own_pick_none"] if files else
+                               T["own_pick_empty"], help=T["own_pick_help"])
                 st.text_input(T["dem_file"], key="dem_file", help=T["dem_help"])
             else:
                 st.caption(T["advanced_hidden"])

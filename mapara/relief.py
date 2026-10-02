@@ -52,15 +52,22 @@ def hillshade(z, grid, altitude=45.0, exaggeration=1.0,
               azimuths=(225, 270, 315, 360), weights=(0.1, 0.2, 0.5, 0.2)):
     """Multidirectional hillshade on a lon/lat grid (metric slopes)."""
     lats = grid.north - (np.arange(grid.nrows) + 0.5) * grid.res
-    dx = grid.res * 111_320.0 * np.cos(np.radians(lats))[:, None]
-    dy = grid.res * 110_574.0
-    zz = np.nan_to_num(z, nan=0.0) * exaggeration
+    return _hillshade(z, lats, grid.res, altitude, exaggeration, azimuths, weights)
+
+
+def _hillshade(z, lats, res, altitude=45.0, exaggeration=1.0,
+               azimuths=(225, 270, 315, 360), weights=(0.1, 0.2, 0.5, 0.2)):
+    """Hillshade of rows of a grid, in single precision (float32)."""
+    dx = (res * 111_320.0 * np.cos(np.radians(lats))[:, None]).astype("float32")
+    dy = np.float32(res * 110_574.0)
+    zz = np.nan_to_num(z.astype("float32", copy=False), nan=0.0) * \
+        np.float32(exaggeration)
     dzdx = np.gradient(zz, axis=1) / dx
     dzdy_north = -np.gradient(zz, axis=0) / dy
     norm = np.sqrt(dzdx ** 2 + dzdy_north ** 2 + 1.0)
     nx, ny, nz = -dzdx / norm, -dzdy_north / norm, 1.0 / norm
     alt = math.radians(altitude)
-    shade = np.zeros_like(zz)
+    shade = np.zeros_like(zz, dtype="float32")
     for az, wgt in zip(azimuths, weights):
         a = math.radians(az)
         lx, ly, lz = math.sin(a) * math.cos(alt), math.cos(a) * math.cos(alt), math.sin(alt)
@@ -68,16 +75,27 @@ def hillshade(z, grid, altitude=45.0, exaggeration=1.0,
     return shade / sum(weights), math.sin(alt)
 
 
-def colorize(z, preset, gamma=1.0):
+def colour_range(z, preset):
+    """The elevations the 'relative' palettes stretch over (2nd-98th
+    percentile of land), from a regular sample (so a huge grid is not copied)."""
+    p = PRESETS[preset]
+    step = max(1, int(np.sqrt(z.size / 4e6)))
+    s = z[::step, ::step]
+    land = ~np.isnan(s) & (s > 0) if "bathy" in p else ~np.isnan(s)
+    vals = s[land]
+    return tuple(np.nanpercentile(vals, [2, 98])) if vals.size else (0.0, 1.0)
+
+
+def colorize(z, preset, gamma=1.0, lohi=None):
     p = PRESETS[preset]
     land = ~np.isnan(z) & (z > 0) if "bathy" in p else ~np.isnan(z)
     rgb = np.empty(z.shape + (3,), dtype="float32")
 
     if p["mode"] == "relative":
-        vals = z[land]
-        lo, hi = (np.nanpercentile(vals, [2, 98]) if vals.size else (0, 1))
+        lo, hi = lohi if lohi is not None else colour_range(z, preset)
+        lo, hi = np.float32(lo), np.float32(hi)
         stops = [(f, c) for f, c in p["land"]]
-        t = np.clip((z - lo) / max(hi - lo, 1e-6), 0, 1) ** gamma
+        t = np.clip((z - lo) / max(hi - lo, np.float32(1e-6)), 0, 1) ** np.float32(gamma)
     else:
         levels = [lv for lv, _ in p["land"]]
         lo, hi = levels[0], levels[-1]
@@ -107,7 +125,11 @@ def shaded_relief(grid, preset, exaggeration, gamma=1.0, sea=None):
                 lambda: _shaded_relief(grid, preset, exaggeration, gamma, sea))
 
 
-def _shaded_relief(grid, preset, exaggeration, gamma=1.0, sea=None):
+def _shaded_relief(grid, preset, exaggeration, gamma=1.0, sea=None, rows=512):
+    """Coloured, shaded relief as an 8-bit RGB image. Computed in blocks of
+    rows (with one overlapping row each side, so the shading is exact at the
+    block edges) and in single precision: the peak memory stays a small
+    multiple of the image itself, whatever its size."""
     z = grid.data
     if "bathy" not in PRESETS[preset] and \
             getattr(grid, "source", "") in ("etopo", "merged"):
@@ -116,11 +138,20 @@ def _shaded_relief(grid, preset, exaggeration, gamma=1.0, sea=None):
         # elevation. Both the ETOPO and the merged Copernicus+ETOPO relief
         # contain sea floor, so both are treated the same way.
         z = np.where(sea, np.nan, z) if sea is not None else np.where(z > 0, z, np.nan)
-    rgb, land = colorize(z, preset, gamma)
-    shade, flat = hillshade(z, grid, exaggeration=exaggeration)
-    strength = PRESETS[preset]["shade_strength"]
-    m = shade / flat  # 1.0 on flat ground
-    factor = 1.0 + strength * (m - 1.0)
-    if "bathy" not in PRESETS[preset]:
-        factor = np.where(land, factor, 1.0)  # flat sea when no bathymetry
-    return np.clip(rgb * factor[..., None], 0, 1)
+    z = z.astype("float32", copy=False)
+    lohi = colour_range(z, preset) if PRESETS[preset]["mode"] == "relative" else None
+    strength = np.float32(PRESETS[preset]["shade_strength"])
+    lats = grid.north - (np.arange(grid.nrows) + 0.5) * grid.res
+    out = np.empty(z.shape + (3,), dtype="uint8")
+    n = z.shape[0]
+    for r0 in range(0, n, rows):
+        r1 = min(n, r0 + rows)
+        a, b = max(0, r0 - 1), min(n, r1 + 1)
+        shade, flat = _hillshade(z[a:b], lats[a:b], grid.res, exaggeration=exaggeration)
+        rgb, land = colorize(z[a:b], preset, gamma, lohi)
+        factor = np.float32(1.0) + strength * (shade / np.float32(flat) - np.float32(1.0))
+        if "bathy" not in PRESETS[preset]:
+            factor = np.where(land, factor, np.float32(1.0))  # flat sea
+        block = np.clip(rgb * factor[..., None], 0, 1)[r0 - a: r0 - a + (r1 - r0)]
+        out[r0:r1] = (block * 255 + 0.5).astype("uint8")
+    return out

@@ -274,6 +274,47 @@ def elevation_source(extent, choice, pixel_arcsec=None):
     return "etopo" if max(e - w, n - s) > ETOPO_AUTO_DEG else "copernicus"
 
 
+def _blend(own, base, covered, feather=8):
+    """Own elevation where available, the built-in relief elsewhere, with a
+    soft transition (a few cells wide) inside the edge of the own data."""
+    out = np.where(covered, own, base).astype("float32")
+    try:
+        import scipy.ndimage as ndi
+        w = np.clip(ndi.distance_transform_edt(covered) / feather, 0, 1)
+        both = covered & np.isfinite(base)
+        out[both] = (w[both] * own[both] + (1 - w[both]) * base[both]).astype("float32")
+    except ImportError:
+        pass
+    return out
+
+
+def looks_like_elevation(path):
+    """(True, "") if a GeoTIFF looks like elevation data; otherwise (False,
+    reason). Shaded images ('hillshade'), photos, satellite images and class
+    maps would otherwise be shaded as if they were heights."""
+    import re as _re
+    name = Path(path).name.lower()
+    try:
+        with rasterio.Env(**GDAL_ENV), rasterio.open(path) as s:
+            if s.count > 1:
+                return False, f"it has {s.count} bands (an image, not elevations)"
+            if s.dtypes[0] == "uint8":
+                return False, ("its values are 0-255 (a shaded or photographic "
+                               "image, not elevations)")
+            step = max(1, max(s.width, s.height) // 400)
+            sample = s.read(1, out_shape=(max(1, s.height // step),
+                                          max(1, s.width // step)), masked=True)
+    except Exception as exc:  # noqa: BLE001
+        return False, f"it cannot be opened ({str(exc).splitlines()[0]})"
+    vals = sample.compressed()
+    if _re.search(r"hillshade|\bviz\b|^viz[._]", name):
+        return False, "its name says it is a shaded (visualisation) image"
+    if vals.size and np.issubdtype(vals.dtype, np.integer) and \
+            len(np.unique(vals[: 200000])) <= 32:
+        return False, "it has only a few distinct values (a class map, not elevations)"
+    return True, ""
+
+
 def _geographic(src, name):
     """The raster in longitude/latitude (WGS 84). A file in another coordinate
     system (e.g. UTM) is reprojected on the fly; a file without coordinate
@@ -295,7 +336,11 @@ def build_dem(extent, res, dem_files=None, url_template=COPERNICUS_URL,
               cache_dir=Path(".relief_cache"), source="auto", pixel_arcsec=None):
     cleanup_old_cache(cache_dir)
     src = "files" if dem_files else elevation_source(extent, source, pixel_arcsec)
-    key = (tuple(extent), round(res, 10), src, tuple(dem_files or ()), url_template)
+    # the built-in source that fills what own files do not cover
+    fill = elevation_source(extent, "auto" if source in ("auto", "files") else source,
+                            pixel_arcsec)
+    key = (tuple(extent), round(res, 10), src, tuple(dem_files or ()), url_template,
+           fill)
 
     def make():
         if src == "files":
@@ -305,11 +350,23 @@ def build_dem(extent, res, dem_files=None, url_template=COPERNICUS_URL,
                     print(f"Reading {f}")
                     with rasterio.open(f) as s_:
                         grid.paste(_geographic(s_, f))
-                if not np.isfinite(grid.data).any():
-                    raise ValueError(
-                        "the elevation file(s) do not cover this map area (or "
-                        "contain only 'no data'). Check the file, or leave "
-                        "'Own elevation file' empty to use the built-in relief.")
+            covered = np.isfinite(grid.data)
+            if not covered.any():
+                raise ValueError(
+                    "the elevation file(s) do not cover this map area (or "
+                    "contain only 'no data'). Check the file, or leave "
+                    "'Own elevation file' empty to use the built-in relief.")
+            grid.coverage = float(covered.mean())
+            grid.fill = None
+            if grid.coverage < 0.999:
+                # own files have priority; the built-in relief fills the rest,
+                # blended over a few cells so no seam shows at the file's edge
+                base = (etopo_grid(extent, res, cache_dir) if fill == "etopo"
+                        else copernicus_grid(extent, res, cache_dir, url_template))
+                grid.data = _blend(grid.data, base.data, covered)
+                grid.fill = fill
+                print(f"Own elevation file(s) cover {grid.coverage * 100:.0f}% of the "
+                      f"map; the rest uses {'ETOPO 2022' if fill == 'etopo' else 'Copernicus'}")
         elif src == "etopo":
             grid = etopo_grid(extent, res, cache_dir)
         elif src == "merged":   # Copernicus on land, ETOPO sea floor elsewhere

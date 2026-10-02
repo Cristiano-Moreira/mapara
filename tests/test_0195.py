@@ -147,3 +147,21 @@ def test_portal_csv_type_category_is_recognised():
     g = rm.guess_columns(["species", "longitude", "latitude", "type_category"],
                          [{"species": "Aus bus", "type_category": "Holotype"}], "csv")
     assert g["type"] == "type_category"
+
+
+# ---------------------------------------------------------------- 0.19.7
+@pytest.mark.parametrize("text,axis,expected", [
+    ("22 45 30 S", "y", -22.7583), ("22 45 30S", "y", -22.7583),
+    ("22°45'30\"S", "y", -22.7583), ("S 22 45 30", "y", -22.7583),
+    ("22d45m30sS", "y", -22.7583), ("22 45 S", "y", -22.75),
+    ("47 34 48 W", "x", -47.58), ("47d34m48sW", "x", -47.58)])
+def test_dms_with_final_hemisphere_letter(text, axis, expected):
+    from mapara.points import parse_coord
+    assert round(parse_coord(text, axis), 4) == expected
+
+
+@pytest.mark.parametrize("text,axis", [("47 34 48 S", "x"), ("22d45m30s", "y")])
+def test_wrong_or_unclear_hemisphere_is_refused(text, axis):
+    from mapara.points import parse_coord
+    with pytest.raises(ValueError):
+        parse_coord(text, axis)

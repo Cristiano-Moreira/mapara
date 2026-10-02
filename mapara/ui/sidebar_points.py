@@ -173,12 +173,23 @@ def files_section(model):
                 for role in ROLES:
                     if kind == "kml" and role in ("lon", "lat"):
                         continue
-                    st.selectbox(T[f"role_{role}"], opts, key=f"map::{fid}::{role}")
+                    # the menu shows the column in use: its own key follows the
+                    # stored choice, and a change is copied back to that choice
+                    store = f"map::{fid}::{role}"
+                    cur = st.session_state.get(store, "—")
+                    st.selectbox(T[f"role_{role}"], opts,
+                                 index=opts.index(cur) if cur in opts else 0,
+                                 key=f"col::{fid}::{role}::{cur}",
+                                 on_change=_set_column, args=(store, f"col::{fid}::{role}::{cur}"))
                     if role == "species" and \
                             st.session_state[f"map::{fid}::species"] != "—":
                         st.radio(T["species_holds"], ["full", "epithet"],
                                  key=f"map::{fid}::species_is", horizontal=True,
                                  format_func=T["species_holds_opts"].get)
+
+
+def _set_column(store, widget):
+    st.session_state[store] = st.session_state[widget]
 
 
 def grouping_section(model):
@@ -246,8 +257,11 @@ def taxa_section(model):
         # default colours: colour-blind safe or greys, and a way back to them
         st.radio(T["palette_now"], list(PALETTES), key="point_palette", horizontal=True,
                  format_func=T["palette_opts"].get)
+        picked = any(isinstance(k, str) and k.startswith(("color::", "gcolor::"))
+                     for k in st.session_state.keys())
         st.button(T["palette_apply"], on_click=_clear_colours,
-                  help=T["palette_apply_help"], width="stretch")
+                  help=T["palette_apply_help"], width="stretch",
+                  disabled=not picked)
 
 
 def star_section():

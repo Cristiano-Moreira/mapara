@@ -13,7 +13,7 @@ from reportlab.platypus import (Image as RLImage, KeepTogether, ListFlowable,
                                 ListItem, PageBreak, Paragraph, Preformatted,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
-VERSION = "0.19.6"
+VERSION = "0.19.7"
 HERE = Path(__file__).parent
 OUT = HERE / "out"
 OUT.mkdir(exist_ok=True)
@@ -431,7 +431,7 @@ def install_story(osname):
                  "As bibliotecas não estão instaladas no Python que o Mapará usa. "
                  "Rode Instalar.command (passo 3). Com mais de um Python instalado, "
                  "Instalar.command e Mapas.command escolhem a mesma versão testada "
-                 "(3.13, 3.12 ou 3.11, se houver) e mostram qual estão usando."],
+                 "(3.13 ou 3.12, se houver) e mostram qual estão usando."],
                 ["<i>CERTIFICATE_VERIFY_FAILED</i>",
                  "Falta o passo de certificados: Aplicativos → Python 3.x → "
                  "Install Certificates.command."],
@@ -462,7 +462,7 @@ def install_story(osname):
                  "preciso desinstalar o Python que já existe: instale também a "
                  "versão 3.13 do python.org (as duas podem conviver) e rode "
                  "Instalar.bat de novo. Instalar.bat e Mapas.bat escolhem "
-                 "sozinhos a mesma versão testada (3.13, 3.12 ou 3.11) quando ela "
+                 "sozinhos a mesma versão testada (3.13 ou 3.12) quando ela "
                  "existe, e mostram qual estão usando."],
                 ["\"O Windows protegeu o computador\"",
                  "Mais informações → Executar assim mesmo."],
@@ -1410,7 +1410,16 @@ def manual_story():
                    "registro dizem qual fonte falhou (por exemplo, o seu arquivo de "
                    "relevo) e a linha de estado mostra 'No relief'; texto de Métodos "
                    "só com vírgulas; coluna 'type_category' (planilha do portal da "
-                   "coleção) reconhecida como status de tipo."]],
+                   "coleção) reconhecida como status de tipo."],
+                  ["0.19.7", "Arquivos de relevo próprios na pasta my_relief, escolhidos "
+                   "num menu; o seu arquivo tem prioridade e o relevo do Mapará completa "
+                   "o resto do mapa; arquivos que não são de elevação são recusados com "
+                   "aviso; Reset volta ao relevo do Mapará. Exportações grandes usam "
+                   "muito menos memória, e o programa avisa antes se a figura não cabe "
+                   "na memória do computador; TIFF comprimido. Correção importante: "
+                   "latitudes como '22 45 30 S' agora são lidas como sul. Painel "
+                   "Columns mostra as colunas em uso; versões testadas das bibliotecas "
+                   "fixadas; segundo exemplo (Scleromystax, duas espécies, KML)."]],
                  [2, 14.4])]
     return st
 

@@ -41,10 +41,13 @@ T = dict(
     by="by", filtered="filtered",
     show_all_taxa="Show all {n} taxa",
     palette_now="Default colours",
-    palette_opts={"colour": "colour-blind safe", "grey": "greys (print)"},
-    palette_apply="Give all taxa these colours",
-    palette_apply_help=("Gives every taxon the default colours again (colours you "
-                        "picked by hand are replaced)."),
+    palette_opts={"colour": "colour-blind safe", "grey": "greyscale"},
+    palette_apply="Clear hand-picked colours",
+    palette_apply_help=("Taxa whose colour you chose by hand keep it, whatever the "
+                        "palette. This clears those choices, so they follow the "
+                        "palette above like the others."),
+    preset_names={"regional": "regional", "pale": "pale",
+                  "continental": "continental", "grey": "greyscale"},
     off="off", names_all="all", names_type="type localities",
     welcome_title="Welcome to MAPARÁ",
     welcome_sub="Distribution maps ready for publication, in three steps.",
@@ -58,8 +61,11 @@ T = dict(
     step3_d=("PNG, TIFF, PDF or SVG at journal widths (8, 12 or 17 cm) in the "
              "**Export** tab."),
     try_example="Try with example data",
-    example_note=("The example is a set of records of *Thayeria tapajonica*, "
-                  "so you can see a finished map in a few seconds."),
+    example_note=("Two examples to see a finished map in a few seconds: records of "
+                  "*Thayeria tapajonica* (one species, a CSV file) and of "
+                  "*Scleromystax barbatus* and *S. prionotos* in Rio de Janeiro "
+                  "(two species, a KML from the MNRJ collection portal)."),
+    try_example2="Try with two species (KML)",
     manual_btn="Open the manual (PDF)",
     notices="{n} notice(s)",
     tab_points="1 · Points", tab_map="2 · Map", tab_layout="3 · Layout",
@@ -162,8 +168,10 @@ T = dict(
                "etopo": "ETOPO 2022 ~450 m (land + sea floor)"},
     elev_help=("auto uses ETOPO only when a pixel of the exported figure is "
                "larger than an ETOPO cell (15″), so no detail is lost."),
-    dem_file="Own elevation file (optional)",
-    dem_help="Path to a GeoTIFF to use instead of Copernicus/ETOPO.",
+    dem_file="…or the full path of a file kept elsewhere",
+    dem_help=("For an elevation GeoTIFF outside the my_relief folder: paste its full "
+              "path (on a Mac: select the file, hold Option, right-click → Copy as "
+              "Pathname). Several paths can be separated by commas."),
     water="Water", rivers="Rivers (HydroRIVERS)", river_detail="River detail",
     river_detail_help=("Smallest drainage area shown. Fewer = only large rivers; "
                        "more = many tributaries. 'auto' chooses from the map size."),
@@ -350,6 +358,22 @@ T = dict(
     main_points_title="Points table",
     points_included="{n} point(s) included in the map.",
     no_relief_failed="No relief (could not be obtained - see the notices)",
+    own_title="own file: {names}",
+    own_active="Relief from your own file: {names} (the rest of the map, if any, "
+               "uses Mapará's relief).",
+    own_problem="Own elevation file {name}: {why}. It is not used - the map has no "
+                "relief from it.",
+    own_pick="Own elevation files (folder my_relief)",
+    own_pick_none="none - Mapará's relief",
+    own_pick_empty="put .tif files in the Mapara/my_relief folder",
+    own_pick_help=("GeoTIFF elevation files (heights in metres, one band) placed in "
+                   "the my_relief folder inside the Mapara folder. Your file is used "
+                   "where it covers the map; Mapará's relief fills the rest."),
+    mem_warning=("This export would need about {need:.1f} GB of memory, more than is "
+                 "safe on this computer ({have:.0f} GB in total, shared with the browser "
+                 "and other programs). Use 600 dpi, a smaller width, or PDF (lines and "
+                 "text stay sharp at any size)."),
+    mem_anyway="Create it anyway (other programs may slow down or freeze)",
     hs_nospace=("Stopped: {err}. Free some space and click the button again - "
                 "what was already downloaded is kept and will not be downloaded "
                 "again."),

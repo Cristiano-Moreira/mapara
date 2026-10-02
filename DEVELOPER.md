@@ -20,11 +20,8 @@ python3 tests/make_fixtures.py      # once: builds the synthetic test data
 python3 -m pytest -q tests          # about 2-7 minutes
 ```
 
-The tests use the synthetic data in `tests/fixtures` and are designed to run
-offline; a few interface tests can still try to reach a relief or metadata
-server if the local cache is empty (they then fall back and still pass). If a
-test runner limits time or memory, run the files one by one
-(`pytest tests/test_engine.py`, ...).
+The tests use the synthetic data in `tests/fixtures`. If a test runner limits
+time or memory, run the files one by one (`pytest tests/test_engine.py`, ...).
 
 The suite is offline by design: `tests/conftest.py` points Copernicus, ETOPO,
 HydroSHEDS, JRC and OpenStreetMap at local synthetic data or at local addresses
@@ -35,6 +32,14 @@ The interface tests set `MAPARA_NO_AUTO_TIDY=1` (in `tests/conftest.py`) so
 the automatic compaction never touches the fixtures folder; the compaction
 itself is tested separately in isolated folders (`tests/test_storage.py`,
 `tests/test_safety.py`).
+
+## Library versions
+
+`requirements.txt` lists the exact versions the tests pass with; Instalar uses
+it first and falls back to `requirements-flexible.txt` (minimum versions) only
+when the exact set cannot be installed (e.g. rasterio 1.5.1 needs Python 3.12+
+and, on Macs, macOS 14+). Update the pins deliberately: run the full suite with
+the new versions, then change `requirements.txt` in the same release.
 
 ## Data ownership (never break this)
 

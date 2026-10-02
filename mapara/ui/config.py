@@ -35,7 +35,7 @@ CORNER_OPTS = ("auto",) + rm.CORNERS
 WIDGETS = dict(
     legend="auto", legend_italic=True,
     auto_extent=True, margin=1.0, ext_w=-50.0, ext_e=-44.0, ext_s=-18.0, ext_n=-8.0,
-    preset="regional", green=1.0, exaggeration=2.0, dem_file="", elevation="auto",
+    preset="regional", green=1.0, exaggeration=2.0, dem_file="", dem_pick=[], elevation="auto",
     relief=True, land_color="#f1eee4", sea_color="#d6e4ec", star_scale=2.2,
     show_rivers=True, river_min_area="auto", river_w_min=0.25, river_w_max=1.6,
     river_color="#1d3a57", river_alpha=1.0,

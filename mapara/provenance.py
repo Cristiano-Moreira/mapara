@@ -114,7 +114,23 @@ _NE_WORDS = {"Coastline": "the coastline", "Country borders": "country borders",
 
 def references(srcs):
     keys = ["mapara"] + [s["ref"] for s in srcs if s.get("ref")]
-    return [REF[k] for k in dict.fromkeys(keys)]
+    return [_ne_reference(srcs) if k == "naturalearth" else REF[k]
+            for k in dict.fromkeys(keys)]
+
+
+def _ne_reference(srcs):
+    """Natural Earth as a dataset reference, with the release used and the
+    date of this export as the access date."""
+    import time
+    v = next((re.search(r"release (\d[\d.]*)", s.get("version", "")) for s in srcs
+              if s.get("ref") == "naturalearth"), None)
+    version = f", version {v.group(1)}" if v else ""
+    months = ["January", "February", "March", "April", "May", "June", "July",
+              "August", "September", "October", "November", "December"]
+    t = time.localtime()
+    return (f"Natural Earth. Free vector and raster map data{version}. "
+            f"https://www.naturalearthdata.com (accessed {t.tm_mday} "
+            f"{months[t.tm_mon - 1]} {t.tm_year}).")
 
 
 def app_line():

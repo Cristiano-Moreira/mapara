@@ -186,7 +186,7 @@ def style_to_state(d):
 
 # Settings that describe the data or the place, kept when resetting the look.
 KEEP_ON_RESET = {"data_folder", "auto_extent", "margin", "ext_w", "ext_e",
-                 "ext_s", "ext_n", "zoom", "dem_file",
+                 "ext_s", "ext_n", "zoom",
                  "group_mode", "show_genera", "show_species"}
 
 
@@ -199,6 +199,10 @@ def reset_style():
                 k.split("::")[0] in TAXON_STYLE_PREFIXES
                 or k.startswith("order::")):
             del st.session_state[k]
+    # Reset also returns to Mapará's own relief (no own elevation file)
+    st.session_state["dem_pick"] = []
+    st.session_state["dem_file"] = ""
+    st.session_state["dem_required"] = []
     st.session_state.style_choice = "—"
     st.session_state.cp_ver = st.session_state.get("cp_ver", 0) + 1
     st.session_state["style_msg"] = ("Appearance reset to the defaults (files, "

@@ -30,3 +30,6 @@ Thumbs.db
 # project files and figures made by users
 *.mapara
 *_record.txt
+# your own elevation files (not part of the program)
+my_relief/*
+!my_relief/.keep

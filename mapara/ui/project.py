@@ -33,8 +33,8 @@ EXTRA_KEYS = ("show_genera", "show_species", "prev_files", "auto_extent", "ext_w
 MACHINE_KEYS = ("data_folder", "advanced", "recent_colours", "zoom", "hs_region",
                 "live_preview")
 EXTRA_PREFIXES = ("map::", "rl_text::", "rl_pos::", "rl_side::", "rl_def::")
-NOT_SAVED = ("data_folder", "dem_file", "advanced", "recent_colours", "zoom",
-             "hs_region", "live_preview", "dem_required")   # this computer only
+NOT_SAVED = ("data_folder", "dem_file", "dem_pick", "advanced", "recent_colours",
+             "zoom", "hs_region", "live_preview", "dem_required")   # this computer only
 SAFE_NAME = re.compile(r"^[^/\\:*?\"<>|\x00-\x1f]{1,200}\.(csv|kml|kmz)$", re.I)
 
 
@@ -312,8 +312,8 @@ def project_bytes(model, settings=None):
         # the requirement as it was, never replace it by what happens to exist
         return make_project(settings, model.paths, model.points_df,
                             dem_required=s.get("dem_required") or [])
-    dem = s.get("dem_file", "")
-    dem_files = [f.strip() for f in dem.split(",") if f.strip()] if dem else []
+    from .own_relief import check, wanted
+    dem_files, _ = check(wanted())
     return make_project(settings, model.paths, model.points_df, dem_files)
 
 
@@ -323,6 +323,7 @@ def apply_project(state, settings, edits, meta):
     own preferences), then apply the project's settings."""
     from .config import WIDGETS
     previous_dem = str(state.get("dem_file", "") or "")   # before resetting
+    previous_pick = list(state.get("dem_pick") or [])
     for k in list(state.keys()):
         if not isinstance(k, str) or k in MACHINE_KEYS or k.startswith("$$"):
             continue
@@ -336,14 +337,25 @@ def apply_project(state, settings, edits, meta):
     for k, v in settings.items():
         if k not in MACHINE_KEYS:
             state[k] = v
-    # the elevation file: the project decides whether one is used. Keep the
-    # local path only if it is exactly the file this project needs.
+    # the elevation file: the project decides whether one is used. Files are
+    # recognised by name and fingerprint (SHA-256): first among those already
+    # chosen on this computer, then in the my_relief folder. Nothing else is
+    # ever substituted.
+    from .own_relief import MY_RELIEF
     need = meta.get("dem") or []
-    local = [f.strip() for f in previous_dem.split(",")
-             if f.strip() and Path(f.strip()).is_file()]
-    match = bool(need) and all(any(Path(f).name == d["name"] and _sha(f) == d["sha256"]
-                                   for f in local) for d in need)
-    state["dem_file"] = previous_dem if match else ""
+    typed = [Path(f.strip()).expanduser() for f in previous_dem.split(",") if f.strip()]
+    candidates = typed + [MY_RELIEF / n for n in previous_pick] + \
+        ([MY_RELIEF / f.name for f in MY_RELIEF.iterdir()] if MY_RELIEF.is_dir() else [])
+    found = {}
+    for d in need:
+        for f in candidates:
+            if f.is_file() and f.name == d["name"] and _sha(f) == d["sha256"]:
+                found[d["name"]] = f
+                break
+    picks = [n for n, f in found.items() if f.parent == MY_RELIEF]
+    paths = [str(f) for n, f in found.items() if f.parent != MY_RELIEF]
+    state["dem_pick"] = picks
+    state["dem_file"] = ", ".join(paths)
     state["dem_required"] = need
     state["pending_edits"] = edits          # applied when the table is rebuilt
 
@@ -372,16 +384,13 @@ def open_project():
 
 def dem_problem():
     """The name of the elevation file an opened project needs but that is not
-    the one selected on this computer (checked by name and SHA-256), or None."""
+    available on this computer (checked by name and SHA-256), or None."""
+    from .own_relief import wanted
     s = st.session_state
     need = s.get("dem_required") or []
     if not need:
         return None
-    have = {}
-    for f in (s.get("dem_file") or "").split(","):
-        f = f.strip()
-        if f and Path(f).is_file():
-            have[Path(f).name] = f
+    have = {p.name: p for p in wanted() if p.is_file()}
     for d in need:
         f = have.get(d["name"])
         if f is None or _sha(f) != d["sha256"]:
@@ -392,3 +401,4 @@ def dem_problem():
 def use_builtin_relief():
     st.session_state["dem_required"] = []
     st.session_state["dem_file"] = ""
+    st.session_state["dem_pick"] = []

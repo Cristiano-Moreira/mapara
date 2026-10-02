@@ -1,0 +1,9 @@
+# Fallback: minimum versions, used only if the tested versions cannot be installed
+numpy>=1.26
+matplotlib>=3.8
+rasterio>=1.4
+pyogrio>=0.10
+shapely>=2.0
+certifi
+scipy>=1.11
+streamlit>=1.60,<2
