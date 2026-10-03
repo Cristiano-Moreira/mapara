@@ -374,6 +374,7 @@ def build_dem(extent, res, dem_files=None, url_template=COPERNICUS_URL,
                             else copernicus_grid(extent, res, cache_dir, url_template))
                 except Exception as exc:  # noqa: BLE001
                     grid.fill_failed = fill
+                    grid.source = src             # recorded as the own file
                     print(f"WARNING: the relief to fill the rest of the map "
                           f"({'ETOPO 2022' if fill == 'etopo' else 'Copernicus'}) could "
                           f"not be obtained ({str(exc).splitlines()[0]}); your file's "
@@ -395,4 +396,10 @@ def build_dem(extent, res, dem_files=None, url_template=COPERNICUS_URL,
             grid = copernicus_grid(extent, res, cache_dir, url_template)
         grid.source = src
         return grid
-    return memo("dem", key, 3, make)
+    grid = memo("dem", key, 3, make)
+    if getattr(grid, "fill_failed", None):
+        # an incomplete relief is never kept as finished: the next drawing
+        # tries the missing part again (your file's part is re-read from disk)
+        from .geo import _MEM
+        _MEM.get("dem", {}).pop(key, None)
+    return grid

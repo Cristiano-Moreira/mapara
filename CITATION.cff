@@ -2,16 +2,14 @@ cff-version: 1.2.0
 message: "If you use Mapará in a publication, please cite it as below."
 title: "Mapará: mapas rápidos de distribuição de peixes"
 type: software
-version: "0.19.8"
-date-released: "2026-09-29"
+version: "0.19.9"
+date-released: "2026-10-03"
 license: MIT
 authors:
   - family-names: Moreira
     given-names: Cristiano Rangel
     affiliation: "Museu Nacional, Universidade Federal do Rio de Janeiro"
-# Replace YOUR-GITHUB-NAME below with your GitHub user name after creating
-# the repository (see the setup guide).
-repository-code: "https://github.com/YOUR-GITHUB-NAME/mapara"
+repository-code: "https://github.com/Cristiano-Moreira/mapara"
 keywords:
   - distribution maps
   - fish systematics

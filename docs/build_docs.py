@@ -13,7 +13,7 @@ from reportlab.platypus import (Image as RLImage, KeepTogether, ListFlowable,
                                 ListItem, PageBreak, Paragraph, Preformatted,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
-VERSION = "0.19.8"
+VERSION = "0.19.9"
 HERE = Path(__file__).parent
 OUT = HERE / "out"
 OUT.mkdir(exist_ok=True)
@@ -1427,7 +1427,12 @@ def manual_story():
                    "aviso), só imagens coloridas são recusadas; se o relevo que "
                    "completa o mapa não puder ser obtido, o relevo do seu arquivo é "
                    "mantido e o resto fica sem relevo. Mapa de localização com divisas "
-                   "de países em linhas pretas finas."]],
+                   "de países em linhas pretas finas."],
+                  ["0.19.9", "Correções: quando o relevo que completa o mapa falha, o "
+                   "registro da figura lista o seu arquivo e a fonte que falhou, e o "
+                   "redesenho tenta de novo; cada exportação é desenhada direto no seu "
+                   "próprio arquivo (exportações simultâneas não se misturam); limpeza "
+                   "das cópias de download restrita à própria sessão."]],
                  [2, 14.4])]
     return st
 

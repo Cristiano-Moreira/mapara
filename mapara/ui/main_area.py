@@ -3,6 +3,7 @@ import base64
 import hashlib
 import io
 import json
+import os
 import time
 from pathlib import Path
 
@@ -155,27 +156,38 @@ def show_notices(model):
                 st.markdown(f"- {n}")
 
 
-def _private_copy(out):
-    """A copy of the exported file that belongs to this session only. The
-    previous private copy of this session is removed; copies older than a
-    day (closed sessions) are tidied away."""
+def _private_path(name):
+    """A new file for one export, in this session's own folder. Folders of
+    sessions untouched for a week (closed long ago) are tidied away; nothing
+    an open tab still uses is removed."""
     import shutil
     import uuid
-    folder = EXPORT_DIR / ".downloads"
-    folder.mkdir(parents=True, exist_ok=True)
-    old = st.session_state.get("export", {}).get("path")
-    if old and Path(old).parent == folder:
-        Path(old).unlink(missing_ok=True)
+    s = st.session_state
+    s.setdefault("session_tag", uuid.uuid4().hex[:12])
+    root = EXPORT_DIR / ".downloads"
+    mine = root / s.session_tag
+    mine.mkdir(parents=True, exist_ok=True)
+    os.utime(mine, None)                       # this session is alive
     now = time.time()
-    for f in folder.iterdir():
+    for d in root.iterdir():
         try:
-            if now - f.stat().st_mtime > 86400:
-                f.unlink()
+            if d.is_dir() and d != mine and now - d.stat().st_mtime > 7 * 86400:
+                shutil.rmtree(d, ignore_errors=True)
         except OSError:
             pass
-    dest = folder / f"{uuid.uuid4().hex}_{out.name}"
-    shutil.copy2(out, dest)
-    return dest
+    return mine / f"{uuid.uuid4().hex[:8]}_{name}"
+
+
+def _publish(private, out, record, rec_file):
+    """The friendly copies in exports/ (map.png and its record), written via a
+    temporary name so a reader never sees half a file."""
+    import shutil
+    tmp = out.with_name(out.name + ".tmp")
+    shutil.copy2(private, tmp)
+    os.replace(tmp, out)
+    rtmp = rec_file.with_name(rec_file.name + ".tmp")
+    rtmp.write_text(record, encoding="utf-8")
+    os.replace(rtmp, rec_file)
 
 
 def export_record(model, args, info, out, fmt, dpi):
@@ -386,19 +398,23 @@ def export_tab(model, pts, order):
                  disabled=not (pts or not st.session_state.auto_extent)
                  or (too_big and not st.session_state.get("mem_anyway"))):
         out = EXPORT_DIR / f"{fname or 'map'}.{fmt}"
+        # drawn directly into this export's own file (never into a file
+        # another tab could write at the same moment); the copy named
+        # map.png in exports/ is made afterwards
+        previous = (st.session_state.get("export") or {}).get("path")
         st.session_state.pop("export", None)          # never offer an old file
+        private = _private_path(out.name)
         with st.spinner(T["drawing"]):
-            ok, log = run(build_args(model, pts, order, out, dpi,
+            ok, log = run(build_args(model, pts, order, private, dpi,
                                      max_quality=maxq))
         if ok:
-            used = build_args(model, pts, order, out, dpi, max_quality=maxq)
+            used = build_args(model, pts, order, private, dpi, max_quality=maxq)
             record = export_record(model, used, st.session_state.get("last_render"),
                                    out, fmt, dpi)
             rec_file = out.with_name(out.stem + "_record.txt")
-            rec_file.write_text(record, encoding="utf-8")
-            # the download reads this session's own private copy, never the
-            # shared file in exports/ (another tab may overwrite that one)
-            private = _private_copy(out)
+            _publish(private, out, record, rec_file)
+            if previous and previous != str(private):
+                Path(previous).unlink(missing_ok=True)   # this session's old copy
             st.session_state.export = dict(
                 name=out.name, path=str(private), sig=now_sig,
                 record=record, record_name=rec_file.name,

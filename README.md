@@ -28,7 +28,7 @@ Mapará needs Python 3 (the guides explain how to install it). The Python packag
 
 If you use Mapará in a publication, please cite it:
 
-> Moreira, C. R. (2026) Mapará: mapas rápidos de distribuição de peixes. Version 0.19.8. Computer software.
+> Moreira, C. R. (2026) Mapará: mapas rápidos de distribuição de peixes. Version 0.19.9. Computer software.
 
 The **Cite this repository** button on this page gives the citation in other formats. Please also credit the data layers shown in your map (below).
 
