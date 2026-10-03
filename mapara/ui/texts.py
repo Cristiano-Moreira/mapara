@@ -374,6 +374,8 @@ T = dict(
                  "and other programs). Use 600 dpi, a smaller width, or PDF (lines and "
                  "text stay sharp at any size)."),
     mem_anyway="Create it anyway (other programs may slow down or freeze)",
+    own_caution="Own elevation file {name}: {why}. It is used; if the relief looks "
+                "wrong, use Mapará's relief instead.",
     hs_nospace=("Stopped: {err}. Free some space and click the button again - "
                 "what was already downloaded is kept and will not be downloaded "
                 "again."),

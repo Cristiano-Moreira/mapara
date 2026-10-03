@@ -13,7 +13,7 @@ from reportlab.platypus import (Image as RLImage, KeepTogether, ListFlowable,
                                 ListItem, PageBreak, Paragraph, Preformatted,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
-VERSION = "0.19.7"
+VERSION = "0.19.8"
 HERE = Path(__file__).parent
 OUT = HERE / "out"
 OUT.mkdir(exist_ok=True)
@@ -1419,7 +1419,15 @@ def manual_story():
                    "na memória do computador; TIFF comprimido. Correção importante: "
                    "latitudes como '22 45 30 S' agora são lidas como sul. Painel "
                    "Columns mostra as colunas em uso; versões testadas das bibliotecas "
-                   "fixadas; segundo exemplo (Scleromystax, duas espécies, KML)."]],
+                   "fixadas; segundo exemplo (Scleromystax, duas espécies, KML)."],
+                  ["0.19.8", "Correções: cada exportação tem a sua própria cópia para "
+                   "download (duas abas não trocam mais figuras entre si); o aviso de "
+                   "memória considera o mapa configurado, não a última pré-visualização; "
+                   "arquivos de relevo com valores baixos ou de 8 bits são usados (com "
+                   "aviso), só imagens coloridas são recusadas; se o relevo que "
+                   "completa o mapa não puder ser obtido, o relevo do seu arquivo é "
+                   "mantido e o resto fica sem relevo. Mapa de localização com divisas "
+                   "de países em linhas pretas finas."]],
                  [2, 14.4])]
     return st
 

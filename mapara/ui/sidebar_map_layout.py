@@ -56,8 +56,8 @@ def map_tab(model):
             st.warning(T["proj_incomplete"].format(name=missing_dem))
             model.notices.append(T["proj_incomplete"].format(name=missing_dem))
         # own files: always visible (also with Advanced off), with a way back
-        for name, why in problems:
-            msg = T["own_problem"].format(name=name, why=why)
+        for name, why, refused in problems:
+            msg = T["own_problem" if refused else "own_caution"].format(name=name, why=why)
             st.warning(msg)
             model.notices.append(msg)
         if missing_dem or problems:

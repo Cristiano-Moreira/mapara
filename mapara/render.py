@@ -268,9 +268,16 @@ def draw_background(c, aspect):
         _record_relief(c, getattr(grid, "source", "?"))
         img = shaded_relief(grid, a.preset, a.exaggeration, a.green,
                             sea=sea_mask(grid, a.data_dir))
+        if getattr(grid, "fill_failed", None):
+            # own relief only where the own file has data; the rest is a plain
+            # map (land and sea) underneath
+            _draw_plain(c)
+            alpha = np.where(np.isfinite(grid.data), 255, 0).astype("uint8")
+            img = np.dstack([img, alpha])
         ax.imshow(img, extent=(grid.west, grid.west + grid.ncols * grid.res,
                                grid.north - grid.nrows * grid.res, grid.north),
-                  interpolation="antialiased", origin="upper", zorder=0)
+                  interpolation="antialiased", origin="upper", zorder=0.6
+                  if getattr(grid, "fill_failed", None) else 0)
     else:
         print(f"Extent {c.extent}")
         print("Elevation source: none")
@@ -338,6 +345,10 @@ def _record_relief(c, source):
         fill = getattr(g, "fill", None) if g is not None else None
         if fill:
             _record_relief(c, fill)
+        failed = getattr(g, "fill_failed", None) if g is not None else None
+        if failed:
+            c.use("Relief (rest of the map)", "ETOPO 2022" if failed == "etopo"
+                  else "Copernicus DEM GLO-90", "not obtained", None, "", ok=False)
 
 
 def _record_ne(c, what, layer):

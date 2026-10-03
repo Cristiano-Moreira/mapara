@@ -57,3 +57,27 @@ def relief_cell_limit():
     if not s:
         return 150e6
     return max(10e6, min(150e6, (s - BASE_MB) * 1e6 / (PER_RELIEF_CELL + PER_FIGURE_PIXEL)))
+
+
+def export_mb_for(args):
+    """Estimated peak memory (MB) of exporting exactly these settings: the map
+    area is worked out as the export will do it (manual bounds, or the points
+    plus margins), without needing a drawn preview."""
+    import math
+    from .layout import auto_extent
+    if args.extent:
+        w, e, s, n = args.extent
+    else:
+        pts = getattr(args, "points", None) or []
+        if not pts:
+            return BASE_MB
+        w, e, s, n = auto_extent(pts, args.margin, args.interval, args.width_cm)
+    if not (e > w and n > s):
+        return BASE_MB
+    aspect = 1.0 / math.cos(math.radians((s + n) / 2))
+    width_in = args.width_cm / 2.54
+    map_w = width_in * 0.80
+    map_h = map_w * (n - s) / (e - w) * aspect
+    height_cm = map_h / 0.80 * 2.54
+    return export_mb(args.width_cm, height_cm, args.dpi, relief=bool(args.relief),
+                     max_quality=bool(getattr(args, "max_quality", False)))

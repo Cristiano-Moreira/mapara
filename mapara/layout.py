@@ -69,7 +69,7 @@ def _fill_inset(iax, extent, inset_extent, data_dir, basin=None,
         iax.add_artist(polygon_patch(basin, facecolor=basin_color,
                                     edgecolor="none", zorder=1.5))
     draw_lines(iax, read_geoms(natural_earth("countries50", data_dir),
-                               (iw, is_, ie, in_)), "white", 0.4, zorder=2)
+                               (iw, is_, ie, in_)), "black", 0.3, zorder=2)
     w, e, s, n = extent
     iax.plot([w, e, e, w, w], [s, s, n, n, s], color=box_color, lw=1.0, zorder=5)
     iax.set_xlim(iw, ie)

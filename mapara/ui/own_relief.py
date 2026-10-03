@@ -34,17 +34,21 @@ def wanted(state=None):
 
 
 def check(paths):
-    """(usable paths, problems [(name, reason)])."""
+    """(usable paths, problems [(name, reason, refused?)]). Files that only
+    look unusual are used, with a warning; refused files are not used."""
     ok, bad = [], []
     for p in paths:
         if not p.is_file():
-            bad.append((p.name, "not found"))
+            bad.append((p.name, "not found", True))
             continue
         key = (str(p), p.stat().st_mtime, p.stat().st_size)
         if key not in _CHECKED:
             _CHECKED[key] = rm.looks_like_elevation(p)
-        good, why = _CHECKED[key]
-        (ok.append(str(p)) if good else bad.append((p.name, why)))
+        status, why = _CHECKED[key]
+        if status != "refuse":
+            ok.append(str(p))
+        if status != "ok":
+            bad.append((p.name, why, status == "refuse"))
     return ok, bad
 
 

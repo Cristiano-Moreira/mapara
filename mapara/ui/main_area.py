@@ -155,6 +155,29 @@ def show_notices(model):
                 st.markdown(f"- {n}")
 
 
+def _private_copy(out):
+    """A copy of the exported file that belongs to this session only. The
+    previous private copy of this session is removed; copies older than a
+    day (closed sessions) are tidied away."""
+    import shutil
+    import uuid
+    folder = EXPORT_DIR / ".downloads"
+    folder.mkdir(parents=True, exist_ok=True)
+    old = st.session_state.get("export", {}).get("path")
+    if old and Path(old).parent == folder:
+        Path(old).unlink(missing_ok=True)
+    now = time.time()
+    for f in folder.iterdir():
+        try:
+            if now - f.stat().st_mtime > 86400:
+                f.unlink()
+        except OSError:
+            pass
+    dest = folder / f"{uuid.uuid4().hex}_{out.name}"
+    shutil.copy2(out, dest)
+    return dest
+
+
 def export_record(model, args, info, out, fmt, dpi):
     """A plain-text record kept next to the exported figure. Every category of
     points and every data source comes from the completed drawing (info),
@@ -350,15 +373,10 @@ def export_tab(model, pts, order):
                                       sort_keys=True, default=str)
                            + str(st.session_state.get("data_ver", 0))).encode()
                           ).hexdigest()
-    # before creating: will it fit in this computer's memory?
+    # before creating: will it fit in this computer's memory? Estimated from
+    # the current settings (area, points, margins), not from the last preview
     from mapara import memory
-    w, e, s_, n_ = (st.session_state.get("last_render") or {}).get("extent") or \
-        (0, 1, 0, 1)
-    import math as _m
-    ratio = (n_ - s_) / max((e - w) * _m.cos(_m.radians((n_ + s_) / 2)), 1e-9)
-    need = memory.export_mb(st.session_state.width_cm,
-                            st.session_state.width_cm * ratio, dpi,
-                            relief=st.session_state.relief, max_quality=maxq)
+    need = memory.export_mb_for(now)
     safe = memory.safe_mb()
     too_big = safe is not None and need > safe and fmt in ("png", "tif")
     if too_big:
@@ -378,8 +396,11 @@ def export_tab(model, pts, order):
                                    out, fmt, dpi)
             rec_file = out.with_name(out.stem + "_record.txt")
             rec_file.write_text(record, encoding="utf-8")
+            # the download reads this session's own private copy, never the
+            # shared file in exports/ (another tab may overwrite that one)
+            private = _private_copy(out)
             st.session_state.export = dict(
-                name=out.name, path=str(out), sig=now_sig,
+                name=out.name, path=str(private), sig=now_sig,
                 record=record, record_name=rec_file.name,
                 summary=T["export_summary"].format(
                     n=len(pts), dpi=dpi, fmt=fmt.upper(),

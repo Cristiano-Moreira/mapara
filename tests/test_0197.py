@@ -49,8 +49,9 @@ def test_own_file_has_priority_and_builtin_fills_the_rest(tmp_path):
     assert "cover" in log.getvalue() and "Copernicus" in log.getvalue()
 
 
-@pytest.mark.parametrize("kind", ["hillshade", "rgb", "classes"])
-def test_files_that_are_not_elevation_are_refused(tmp_path, kind):
+@pytest.mark.parametrize("kind,expected", [("hillshade", "warn"), ("rgb", "refuse"),
+                                           ("classes", "warn")])
+def test_doubtful_files_warn_and_colour_images_are_refused(tmp_path, kind, expected):
     if kind == "hillshade":
         p = _tif(tmp_path / "viz.hillshade.tif", np.full((40, 40), 128, "uint8"),
                  dtype="uint8")
@@ -61,12 +62,12 @@ def test_files_that_are_not_elevation_are_refused(tmp_path, kind):
         p = _tif(tmp_path / "landcover.tif",
                  np.random.default_rng(0).integers(1, 9, (40, 40)).astype("int16"),
                  dtype="int16")
-    ok, why = elev.looks_like_elevation(p)
-    assert not ok and why
+    status, why = elev.looks_like_elevation(p)
+    assert status == expected and why
 
 
 def test_real_elevation_passes_the_check():
-    assert elev.looks_like_elevation(FIX / "cris.tif")[0]
+    assert elev.looks_like_elevation(FIX / "cris.tif")[0] == "ok"
 
 
 # ---------------------------------------------------------------- own files in the app

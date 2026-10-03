@@ -289,30 +289,35 @@ def _blend(own, base, covered, feather=8):
 
 
 def looks_like_elevation(path):
-    """(True, "") if a GeoTIFF looks like elevation data; otherwise (False,
-    reason). Shaded images ('hillshade'), photos, satellite images and class
-    maps would otherwise be shaded as if they were heights."""
+    """('ok' | 'warn' | 'refuse', reason) for a GeoTIFF used as elevation.
+    Only what cannot be elevation is refused (several bands: a colour image).
+    8-bit values, very few distinct values or a 'hillshade'/'viz' name are
+    only reasons for caution: low coastal terrain can legitimately be stored
+    as small integers or 8-bit values, so such files are used, with a warning."""
     import re as _re
     name = Path(path).name.lower()
     try:
         with rasterio.Env(**GDAL_ENV), rasterio.open(path) as s:
             if s.count > 1:
-                return False, f"it has {s.count} bands (an image, not elevations)"
-            if s.dtypes[0] == "uint8":
-                return False, ("its values are 0-255 (a shaded or photographic "
-                               "image, not elevations)")
+                return "refuse", f"it has {s.count} bands (a colour image, not elevations)"
+            dtype = s.dtypes[0]
             step = max(1, max(s.width, s.height) // 400)
             sample = s.read(1, out_shape=(max(1, s.height // step),
                                           max(1, s.width // step)), masked=True)
     except Exception as exc:  # noqa: BLE001
-        return False, f"it cannot be opened ({str(exc).splitlines()[0]})"
+        return "refuse", f"it cannot be opened ({str(exc).splitlines()[0]})"
     vals = sample.compressed()
     if _re.search(r"hillshade|\bviz\b|^viz[._]", name):
-        return False, "its name says it is a shaded (visualisation) image"
+        return "warn", ("its name suggests a shaded (visualisation) image rather than "
+                        "elevations - check that it holds heights in metres")
+    if dtype == "uint8":
+        return "warn", ("its values are 8-bit (0-255), as in shaded or photographic "
+                        "images - fine if they are heights in metres")
     if vals.size and np.issubdtype(vals.dtype, np.integer) and \
             len(np.unique(vals[: 200000])) <= 32:
-        return False, "it has only a few distinct values (a class map, not elevations)"
-    return True, ""
+        return "warn", ("it has only a few distinct values, as in class maps - fine "
+                        "for low, flat terrain")
+    return "ok", ""
 
 
 def _geographic(src, name):
@@ -358,11 +363,23 @@ def build_dem(extent, res, dem_files=None, url_template=COPERNICUS_URL,
                     "'Own elevation file' empty to use the built-in relief.")
             grid.coverage = float(covered.mean())
             grid.fill = None
+            grid.fill_failed = None
             if grid.coverage < 0.999:
                 # own files have priority; the built-in relief fills the rest,
-                # blended over a few cells so no seam shows at the file's edge
-                base = (etopo_grid(extent, res, cache_dir) if fill == "etopo"
-                        else copernicus_grid(extent, res, cache_dir, url_template))
+                # blended over a few cells so no seam shows at the file's edge.
+                # If the fill cannot be obtained, the own relief is kept and the
+                # rest of the map is drawn without relief.
+                try:
+                    base = (etopo_grid(extent, res, cache_dir) if fill == "etopo"
+                            else copernicus_grid(extent, res, cache_dir, url_template))
+                except Exception as exc:  # noqa: BLE001
+                    grid.fill_failed = fill
+                    print(f"WARNING: the relief to fill the rest of the map "
+                          f"({'ETOPO 2022' if fill == 'etopo' else 'Copernicus'}) could "
+                          f"not be obtained ({str(exc).splitlines()[0]}); your file's "
+                          f"relief is kept and the rest of the map has no relief - "
+                          f"check the internet connection and redraw.")
+                    return grid
                 grid.data = _blend(grid.data, base.data, covered)
                 grid.fill = fill
                 print(f"Own elevation file(s) cover {grid.coverage * 100:.0f}% of the "
