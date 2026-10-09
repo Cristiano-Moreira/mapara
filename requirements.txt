@@ -6,6 +6,6 @@ matplotlib==3.10.8
 rasterio==1.5.1
 pyogrio==0.13.0
 shapely==2.1.2
-certifi==2026.2.25
+certifi==2026.7.22
 scipy==1.17.1
 streamlit==1.64.0
