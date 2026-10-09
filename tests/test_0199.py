@@ -9,7 +9,7 @@ import rasterio
 from rasterio.transform import from_origin
 
 import relief_map as rm
-from conftest import FIX, ROOT, new_app
+from conftest import FIX, ROOT, new_app, session_file
 from mapara import elevation as elev
 from mapara import provenance as pv
 
@@ -99,7 +99,7 @@ def test_open_sessions_are_not_cleaned_by_age(monkeypatch):
     day_old = time.time() - 2 * 86400            # older than a day, not a week
     os.utime(a_path, (day_old, day_old))
     os.utime(a_path.parent, (day_old, day_old))
-    (ROOT / ".last_session.json").unlink(missing_ok=True)
+    session_file().unlink(missing_ok=True)
     b = new_app(["south_america_beetles.csv"], export_dpi=300)
     [x for x in b.button if x.label == "Create file"][0].click().run()
     assert a_path.exists()

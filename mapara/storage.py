@@ -223,8 +223,10 @@ def _remove_shapefile(shp, folder):
             f.unlink()
     root = managed_root(folder).resolve()
     parent = shp.parent.resolve()
+    mark = ".mapara_unzipped.json"     # the list install_zip leaves (hydrosheds.UNZIP_MARK)
     while parent != root and root in parent.parents and parent.is_dir() \
-            and not any(parent.iterdir()):
+            and not any(x.name != mark for x in parent.iterdir()):
+        (parent / mark).unlink(missing_ok=True)
         parent.rmdir()
         parent = parent.parent
 

@@ -329,7 +329,8 @@ def _geographic(src, name):
     if src.crs is None:
         raise ValueError(f"{name} has no coordinate system information, so its "
                          f"position on the map cannot be known.")
-    if src.crs.is_geographic and CRS.from_epsg(4326).equals(src.crs) or \
+    # (CRS.equals exists only in rasterio 1.5 and later; == works in 1.4 as well)
+    if src.crs.is_geographic and CRS.from_epsg(4326) == src.crs or \
             src.crs.to_epsg() == 4326:
         return src
     print(f"{name}: coordinate system {src.crs.to_string()} - reprojecting to "

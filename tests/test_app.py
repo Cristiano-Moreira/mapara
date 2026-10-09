@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from conftest import ROOT, log_groups, new_app, points_tab, table
+from conftest import ROOT, log_groups, new_app, points_tab, table, session_file
 
 pytestmark = pytest.mark.usefixtures("clean_app")
 
@@ -116,7 +116,7 @@ def test_width_presets_and_size_info():
 
 
 def test_stale_column_memory_is_ignored():
-    (ROOT / ".last_session.json").write_text(json.dumps({
+    session_file().write_text(json.dumps({
         "map::south_america_beetles.csv@273fbc::lon": "—",
         "map::south_america_beetles.csv@273fbc::lat": "—",
         "_version": "0.11.1"}))
@@ -125,7 +125,7 @@ def test_stale_column_memory_is_ignored():
 
 
 def test_old_automatic_colours_are_ignored():
-    (ROOT / ".last_session.json").write_text(json.dumps({
+    session_file().write_text(json.dumps({
         "color::banguela": "#cc79a7", "marker::banguela": "pentagon",
         "green": 1.3}))
     at = new_app(["your_species.kml"])
@@ -220,12 +220,12 @@ def test_palette_and_recent_colours():
     open_panel(at, 1)
     [b for b in at.button if b.key == "sw-1-r0"][0].click().run()
     assert at.session_state["color::Eleusis chapadensis"] == "#123456"
-    snap = json.loads((ROOT / ".last_session.json").read_text())
+    snap = json.loads(session_file().read_text())
     assert snap["recent_colours"][0] == "#123456"        # kept for next time
 
 
 def test_one_water_menu_and_old_settings():
-    (ROOT / ".last_session.json").write_text(json.dumps(
+    session_file().write_text(json.dumps(
         {"lakes_mode": "naturalearth", "open_water": True, "_version": "0.14.2"}))
     at = new_app(["your_species.kml"])
     assert at.session_state["water_mode"] == "openwater"      # old settings carried over

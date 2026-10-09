@@ -6,40 +6,72 @@
 |---|---|
 | `app.py` | starts the interface (only assembles the pieces) |
 | `relief_map.py` | command-line entry to the same engine (`python3 relief_map.py --help`) |
-| `mapara/` | the engine: `meta` (name, version, citation), `geo`, `elevation`, `relief`, `points`, `water`, `hydrosheds` (downloads), `openwater` (JRC), `rivernames`, `storage` (compact copies, lakes by region, relief-cache limit, space accounting, safe removal), `provenance` (data actually used, methods text, references), `layout`, `render`, `cli`; `engine.py` re-exports everything |
+| `mapara/` | the engine: `meta` (name, version, citation), `geo`, `elevation`, `relief`, `points`, `water`, `hydrosheds` (downloads), `openwater` (JRC), `rivernames`, `storage` (compact copies, lakes by region, relief-cache limit, space accounting, safe removal), `provenance` (data actually used, methods text, references), `layout`, `render`, `cli`. `engine.py` re-exports everything |
 | `mapara/ui/` | the interface: `config`, `texts` (all visible text), `state` (settings, memory, styles), `data` (points model), `args`, `widgets`, `sidebar_points`, `sidebar_map_layout`, `river_names`, `downloads` (downloads and the Space panel), `project` (.mapara files: validation, safe import, clean opening), `main_area`, `logo` |
 | `mapara/examples/` | the example records shown on the welcome screen |
 | `tests/` | automatic tests (pytest + Streamlit AppTest) |
-| `docs/` | manual and installation guides (PDF) and `build_docs.py`, which builds them |
+| `docs/` | the manuals (Portuguese and English) and the installation guides (PDF, Portuguese and English), and the images used by the README |
+| `docs/source/` | the sources of those PDFs: `manual/build_all.py` (manuals, needs weasyprint and the DejaVu fonts) and `guides/build_guides.py` (guides, needs reportlab) |
+| `tools/` | `make_release.py` (builds and checks the three zips) and `LEIA-ME.txt` (the bilingual read-me put in the user packages) |
 
 ## Running the tests
 
 ```
-python3 -m pip install -r requirements.txt pytest pypdf reportlab
-python3 tests/make_fixtures.py      # once: builds the synthetic test data
-python3 -m pytest -q tests          # about 2-7 minutes
+python3 -m pip install -r requirements.txt pytest pytest-randomly pypdf reportlab
+python3 tests/make_fixtures.py      # once, needs internet: builds the synthetic test data
+python3 -m pytest -q tests          # about 3 to 7 minutes, in random order
 ```
 
 The tests use the synthetic data in `tests/fixtures`. If a test runner limits
 time or memory, run the files one by one (`pytest tests/test_engine.py`, ...).
+pytest-randomly shuffles the order on every run and prints its seed. To repeat a
+run, use `-p randomly --randomly-seed=<seed>`. Run the suite in random order
+before every release.
 
 The suite is offline by design: `tests/conftest.py` points Copernicus, ETOPO,
 HydroSHEDS, JRC and OpenStreetMap at local synthetic data or at local addresses
 that fail at once (`MAPARA_*_URL`), and makes any other connection attempt fail
 immediately, so results do not depend on the network.
 
+Every test gets its own session memory file (`MAPARA_SESSION_FILE`, set by an
+autouse fixture in `tests/conftest.py`), so a `.last_session.json` left by one
+test, or by using the program in the same folder, cannot change another test.
+Before 0.19.10 this leaked between tests and made some orders fail. Only one run
+of the suite may use a program folder at a time (the tests share `exports/` and
+`.uploads/`): a second run started while one is going stops at once with exit
+code 3 (lock file `.tests_running`).
+
 The interface tests set `MAPARA_NO_AUTO_TIDY=1` (in `tests/conftest.py`) so
-the automatic compaction never touches the fixtures folder; the compaction
+the automatic compaction never touches the fixtures folder. The compaction
 itself is tested separately in isolated folders (`tests/test_storage.py`,
 `tests/test_safety.py`).
 
 ## Library versions
 
-`requirements.txt` lists the exact versions the tests pass with; Instalar uses
+`requirements.txt` lists the exact versions the tests pass with. Instalar uses
 it first and falls back to `requirements-flexible.txt` (minimum versions) only
-when the exact set cannot be installed (e.g. rasterio 1.5.1 needs Python 3.12+
-and, on Macs, macOS 14+). Update the pins deliberately: run the full suite with
-the new versions, then change `requirements.txt` in the same release.
+when the exact set cannot be installed. Both steps use `--only-binary :all:`, so
+nothing is ever compiled on the user's computer (which would fail without GDAL
+anyway), and versions already installed that fit are kept (rasterio 1.5.1 needs Python 3.12+ and,
+on Macs, macOS 14 on Apple chips or macOS 15 on Intel chips, so older Macs end up
+with rasterio 1.4.x). Update the pins deliberately: run the full suite with the
+new versions, then change `requirements.txt` in the same release.
+
+Test the fallback too, because it is what older Macs get. With `uv` you can see
+what would be installed on a Mac with macOS 13 and run the suite with exactly
+those versions:
+
+```
+uv pip compile requirements-flexible.txt --python-platform x86_64-apple-darwin \
+    --python-version 3.13 --only-binary :all: -o fallback.txt
+uv venv fallback-env --python 3.13
+uv pip install --python fallback-env/bin/python -r fallback.txt pytest pytest-randomly pypdf reportlab
+fallback-env/bin/python -m pytest -q tests
+```
+
+Repeat with `--python-platform aarch64-apple-darwin` for Apple chips. Do not call
+anything that exists only in the newest rasterio (for example `CRS.equals`, which
+0.19.9 used and which broke relief from your own files on rasterio 1.4).
 
 ## Data ownership (never break this)
 
@@ -57,15 +89,45 @@ against an explicit schema (`ui/project.py::_schema`): add a rule there for
 every new setting. Files the user placed
 elsewhere are read, never modified.
 
+## What the packages contain (never break this)
+
+The packages for users hold only program files: launchers, installers, `app.py`,
+`relief_map.py`, `mapara/`, `.streamlit/`, requirements, the licence, the readme
+and the PDFs. They never contain a folder where users keep data (`styles`,
+`exports`, `my_relief`, `hydrosheds`, `.relief_cache`), because updating means
+copying the new files over the old ones, and on macOS "Replace" replaces a whole
+folder. The program creates `my_relief` and the other folders when it starts
+(`ui/config.py::ensure_folders`). Both launchers pass `--server.address
+localhost`, so the program is reachable only from the same computer (without it,
+Streamlit listens on every network interface). `tests/test_01910.py` checks the
+launchers.
+
+On a Mac, users update by selecting the contents of the new folder with Cmd + A
+and copying them over the old ones. Cmd + A does not select hidden items, so a
+change to `.streamlit/` does not reach Mac users who update. Keep everything that
+matters in visible files, or say in the release notes that `.streamlit` must be
+copied too.
+
+## Exported figures
+
+Each export writes the figure and its record as a pair, `map.png` with
+`map_png_record.txt` (`map.tif` with `map_tif_record.txt`, and so on), so that two
+formats never share one record. The record holds the SHA-256 of the figure file.
+The pair is published together (`ui/main_area.py::_publish`): if writing either
+file fails, the previous pair is put back and the interface says the copy in
+`exports/` was not saved. The "saved" message appears only after both files are
+in place.
+
 ## One rule for the interface
 
-During a redraw, code never overwrites the value of a widget; use
+During a redraw, code never overwrites the value of a widget. Use
 `state.keep_valid()` or a button/callback instead. Re-setting widget values on
-every redraw caused the "vanishing selection" bugs of versions 0.10-0.11.
+every redraw caused the "vanishing selection" bugs of versions 0.10–0.11.
 
 ## Releasing a new version
 
-1. Change `VERSION` in `mapara/meta.py` and `version`/`date-released` in `CITATION.cff`.
-2. Add a line to the version history in `docs/build_docs.py`, then run it and copy the PDFs from `docs/out/` to `docs/`.
-3. Run the tests.
-4. On GitHub, create a release with the tag `v` + version (e.g. `v0.17`); Zenodo then archives it and gives it a DOI.
+1. Change `VERSION` in `mapara/meta.py` and `version`/`date-released` in `CITATION.cff`, and the version in the README citation.
+2. Rebuild the manuals (`cd docs/source/manual && python3 build_all.py`, after changing the revision and its month in `docs/source/manual/edition.py`) and the installation guides (`cd docs/source/guides && python3 build_guides.py`). Both write into `docs/` and take the version from `mapara/meta.py`. In the packages they sit next to `app.py` as `MANUAL_Mapara.pdf`, `MANUAL_Mapara_EN.pdf`, `INSTALACAO_*.pdf` and `INSTALLATION_*.pdf`. Also change the version in the first line of `requirements.txt` (`tools/LEIA-ME.txt` gets it automatically).
+3. Run the tests, once in normal order and at least once in random order.
+4. Build the packages with `python3 tools/make_release.py` (writes the three zips into `dist/` and stops with an error if a package breaks the rules above), unzip them in a fresh folder and run the suite from the repository package.
+5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.10`). Zenodo then archives it and gives it a DOI.

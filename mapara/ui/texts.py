@@ -66,7 +66,8 @@ T = dict(
                   "*Scleromystax barbatus* and *S. prionotos* in Rio de Janeiro "
                   "(two species, a KML from the MNRJ collection portal)."),
     try_example2="Try with two species (KML)",
-    manual_btn="Open the manual (PDF)",
+    manual_btn_pt="Manual (Português)",
+    manual_btn_en="Manual (English)",
     notices="{n} notice(s)",
     tab_points="1 · Points", tab_map="2 · Map", tab_layout="3 · Layout",
     style_pick="Style", style_none="— no style —", style_save="Save",
@@ -274,6 +275,20 @@ T = dict(
     export_summary=("Created at {time}: {n} points, {taxa}, {fmt}, {dpi} dpi."),
     export_stale=("The map has changed since the file was created - click "
                   "'Create file' again to get a file of the map as it is now."),
+    export_expired=("The file for this download is no longer available. Click "
+                    "'Create file' again."),
+    publish_failed=("The figure was created and can be downloaded below, but its copy "
+                    "in the folder {folder} could not be saved. Any earlier copy with "
+                    "the same name was left there unchanged. Reason: {err}"),
+    publish_unrestored=("The figure was created and can be downloaded below, but its copy "
+                        "in the folder {folder} could not be saved, and the earlier copy "
+                        "could not be fully put back either. The figure and the record "
+                        "now in that folder may not belong together. Do not use them "
+                        "without checking. Files there now: {files}. Names starting "
+                        "with a dot and ending in .old are the earlier copies. Reason: "
+                        "{err}"),
+    publish_leftover=("An earlier copy could not be deleted and is still in {folder} "
+                      "under a hidden name ({files}). You can delete it."),
     proj_save="Save project", proj_open="Open project",
     proj_save_help=("Saves everything about this map in one .mapara file: the point "
                     "files, your edits in the points table, the map area, all "
@@ -427,7 +442,7 @@ T = dict(
     create="Create file", download="Download {name}",
     cite_title="Please cite Mapará when you use this figure",
     cite_help="Click the copy icon at the right of the box to copy the text.",
-    saved_copy="A copy is also saved in {folder}",
+    saved_copy="A copy is also saved in {folder} as {name}, with its record {record}.",
     size_info="Figure ≈ {w:.1f} × {h:.1f} cm · {pw:,} × {ph:,} px at {dpi} dpi",
     size_raster="Raster file up to ~{mb:.0f} MB uncompressed (PNG is usually "
                 "much smaller).",

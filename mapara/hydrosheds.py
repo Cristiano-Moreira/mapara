@@ -176,39 +176,99 @@ def check_space(path, need_gb, what):
                       f"{need_gb:.1f} GB are needed and {have:.1f} GB are free")
 
 
+UNZIP_MARK = ".mapara_unzipped.json"     # the files Mapará itself unzipped, with
+                                         # the SHA-256 of each
+
+
+def _file_sha256(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _only_ours(folder):
+    """True only for a folder that an earlier install_zip made and that holds
+    exactly the files it unzipped there, unchanged: no file added, and none
+    edited (each file's SHA-256 still matches the one recorded at unzipping).
+    Missing files are allowed, because reinstalling is how an incomplete
+    dataset is repaired."""
+    import json
+    try:
+        listed = json.loads((folder / UNZIP_MARK).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(listed, dict):
+        return False
+    for f in folder.rglob("*"):
+        if f.is_symlink() or (f.is_file() and f.name != UNZIP_MARK and (
+                f.relative_to(folder).as_posix() not in listed
+                or _file_sha256(f) != listed[f.relative_to(folder).as_posix()])):
+            return False
+    return True
+
+
+def _free_name(path):
+    """path itself if nothing has that name, else path_2, path_3, ..."""
+    if not path.exists():
+        return path
+    for i in range(2, 1000):
+        candidate = path.with_name(f"{path.name}_{i}")
+        if not candidate.exists():
+            return candidate
+    raise RuntimeError(f"no free folder name next to {path}")
+
+
 def install_zip(zip_path, product, region=None, cache_dir=None, progress=None):
     """Unzip a HydroSHEDS zip next to it (in its own folder) and prepare it
     for fast reading. Works for zips downloaded here or by a browser.
-    Unzipping goes to a temporary '.partial' folder that only becomes the real
-    folder when complete, so an interruption (e.g. a full disk) never leaves
-    half a dataset that looks installed. The zip is kept if anything fails."""
+    Unzipping goes to a new temporary folder with a unique name, which only
+    becomes the real folder when complete, so an interruption (e.g. a full
+    disk) never leaves half a dataset that looks installed. The zip is kept if
+    anything fails. An existing folder is never deleted unless an earlier
+    install made it and it holds nothing else, unchanged (no file added or
+    edited): any other folder with the zip's name is left as it is, and the
+    data go to a free name next to it."""
     import errno
+    import json
+    import tempfile
     zip_path = Path(zip_path)
-    target = zip_path.parent / zip_path.stem
-    partial = zip_path.parent / (zip_path.stem + ".partial")
-    shutil.rmtree(partial, ignore_errors=True)
     if progress:
         progress("unzip", 0, 0)
-    with zipfile.ZipFile(zip_path) as z:
-        need = sum(i.file_size for i in z.infolist()) / 1e9
-        # the unzipped files, plus room for the fast-reading index
-        check_space(zip_path.parent, need * 1.3 + 0.2, zip_path.name)
-        try:
-            z.extractall(partial)
-        except OSError as exc:
-            shutil.rmtree(partial, ignore_errors=True)
-            if exc.errno == errno.ENOSPC:
-                raise NoSpace(f"the disk became full while unzipping "
-                              f"{zip_path.name}") from exc
-            raise
-    hits = installed(product, partial, region if product != "lakes" else None,
-                     _inside_partial=True) \
-        or installed(product, partial, _inside_partial=True)
-    if not hits:
-        shutil.rmtree(partial, ignore_errors=True)
-        raise RuntimeError(f"The file did not contain {PRODUCTS[product]['pattern']}")
-    shutil.rmtree(target, ignore_errors=True)       # an older, incomplete copy
-    partial.replace(target)
+    partial = Path(tempfile.mkdtemp(prefix=f".{zip_path.stem}.", suffix=".partial",
+                                    dir=zip_path.parent))
+    try:
+        with zipfile.ZipFile(zip_path) as z:
+            need = sum(i.file_size for i in z.infolist()) / 1e9
+            # the unzipped files, plus room for the fast-reading index
+            check_space(zip_path.parent, need * 1.3 + 0.2, zip_path.name)
+            try:
+                z.extractall(partial)
+            except OSError as exc:
+                if exc.errno == errno.ENOSPC:
+                    raise NoSpace(f"the disk became full while unzipping "
+                                  f"{zip_path.name}") from exc
+                raise
+        hits = installed(product, partial, region if product != "lakes" else None,
+                         _inside_partial=True) \
+            or installed(product, partial, _inside_partial=True)
+        if not hits:
+            raise RuntimeError(f"The file did not contain {PRODUCTS[product]['pattern']}")
+        files = {f.relative_to(partial).as_posix(): _file_sha256(f)
+                 for f in sorted(partial.rglob("*")) if f.is_file()}
+        (partial / UNZIP_MARK).write_text(json.dumps(files, indent=0), encoding="utf-8")
+        target = zip_path.parent / zip_path.stem
+        if target.exists():
+            if target.is_dir() and _only_ours(target):
+                shutil.rmtree(target)                 # an earlier install, untouched
+            else:
+                target = _free_name(target)           # someone else's folder: keep it
+        partial.replace(target)
+    except BaseException:
+        shutil.rmtree(partial, ignore_errors=True)    # our own temporary folder only
+        raise
     from .storage import forget_scan
     forget_scan()
     hits = [target / h.relative_to(partial) for h in hits]
@@ -224,8 +284,9 @@ def install_zip(zip_path, product, region=None, cache_dir=None, progress=None):
                 progress=(lambda d, t: progress("prepare", d, t)) if progress else None)
         else:
             out = storage.prepare_lakes(hits[0], folder, [region or "sa"], progress)[0]
-        zip_path.unlink(missing_ok=True)
-        return out
+        if storage.is_managed(zip_path, folder):
+            zip_path.unlink(missing_ok=True)    # Mapará's own download; a zip the
+        return out                              # user placed elsewhere is kept
     return hits[0]
 
 

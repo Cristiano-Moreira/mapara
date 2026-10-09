@@ -8,7 +8,7 @@ import rasterio
 from rasterio.transform import from_origin
 
 import relief_map as rm
-from conftest import FIX, ROOT, new_app
+from conftest import FIX, ROOT, new_app, session_file
 from mapara import elevation as elev
 
 
@@ -27,7 +27,7 @@ def test_each_session_downloads_its_own_figure():
     [b for b in a.button if b.label == "Create file"][0].click().run()
     a_path = a.session_state["export"]["path"]
     a_bytes = open(a_path, "rb").read()
-    (ROOT / ".last_session.json").unlink(missing_ok=True)
+    session_file().unlink(missing_ok=True)
     b = new_app(["south_america_beetles.csv"], export_dpi=300)      # another tab
     [x for x in b.button if x.label == "Create file"][0].click().run()
     assert b.session_state["export"]["path"] != a_path

@@ -1,0 +1,79 @@
+MAPARÁ {VERSION}
+mapas rápidos de distribuição de peixes
+
+(English below)
+
+PORTUGUÊS
+
+INSTALAÇÃO (uma vez por computador)
+O guia completo está em INSTALACAO_Mac.pdf ou INSTALACAO_Windows.pdf.
+1. Instale o Python 3.13 do python.org. No Windows, marque a caixa
+   "Add python.exe to PATH". No Mac, rode depois o Install Certificates.command
+   da pasta Aplicativos > Python 3.13.
+2. Coloque esta pasta Mapara em Documentos (no Windows, use Extrair tudo antes).
+3. Dê duplo clique em Instalar.bat (Windows) ou Instalar.command (Mac).
+   No Mac, na primeira vez, libere o arquivo: no macOS 15 ou mais recente, em
+   Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim. No macOS 13
+   ou 14, clique com o botão direito no arquivo e escolha Abrir.
+4. Opcional: os dados de rios, bacias e lagos (HydroSHEDS) são baixados de
+   dentro do programa, na aba 2 · Map > Data folder.
+
+PARA ABRIR
+Dê duplo clique em Mapara.bat (Windows) ou Mapara.command (Mac). Deixe aberta a
+janela que aparece, porque é ela que mantém o programa funcionando. O navegador
+abre o programa em http://localhost:8501. O programa só aceita conexões deste
+computador. Para fechar, feche essa janela.
+
+ATUALIZAÇÃO
+1. Feche o programa e faça uma cópia de segurança da pasta Mapara antiga.
+2. Abra a nova pasta Mapara, selecione todo o seu conteúdo (Cmd + A no Mac,
+   Ctrl + A no Windows) e copie para dentro da pasta antiga, escolhendo
+   Substituir para os arquivos repetidos.
+   No Mac, copie o conteúdo, não a pasta. Arrastar a pasta nova por cima da
+   antiga e escolher Substituir troca a pasta inteira e apaga seus dados.
+3. O pacote não contém as pastas dos seus dados (styles, exports, my_relief,
+   hydrosheds, .relief_cache). Se sobrar um Mapas.command ou Mapas.bat de uma
+   versão anterior, apague-o.
+
+DOCUMENTAÇÃO
+MANUAL_Mapara.pdf (português) e MANUAL_Mapara_EN.pdf (inglês): o manual completo.
+INSTALACAO_*.pdf e INSTALLATION_*.pdf: os guias de instalação.
+CITATION.cff: como citar o programa. LICENSE: licença MIT.
+
+
+ENGLISH
+
+INSTALLATION (once per computer)
+The full guide is in INSTALLATION_Mac.pdf or INSTALLATION_Windows.pdf.
+1. Install Python 3.13 from python.org. On Windows, tick the box
+   "Add python.exe to PATH". On a Mac, then run Install Certificates.command
+   in the folder Applications > Python 3.13.
+2. Put this Mapara folder in Documents (on Windows, use Extract All first).
+3. Double click Instalar.bat (Windows) or Instalar.command (Mac).
+   On a Mac, the first time, allow the file: on macOS 15 or later, in
+   System Settings > Privacy & Security > Open Anyway. On macOS 13 or 14,
+   right click the file and choose Open.
+4. Optional: the river, basin and lake data (HydroSHEDS) are downloaded from
+   inside the program, in the tab 2 · Map > Data folder.
+
+TO OPEN
+Double click Mapara.bat (Windows) or Mapara.command (Mac). Leave the window that
+appears open, because it keeps the program running. The browser opens the
+program at http://localhost:8501. The program accepts connections only from this
+computer. To close it, close that window.
+
+UPDATING
+1. Close the program and back up the old Mapara folder.
+2. Open the new Mapara folder, select all of its contents (Cmd + A on a Mac,
+   Ctrl + A on Windows) and copy them into the old folder, choosing Replace for
+   repeated files.
+   On a Mac, copy the contents, not the folder. Dragging the new folder onto the
+   old one and choosing Replace swaps the whole folder and deletes your data.
+3. The package does not contain the folders that hold your data (styles,
+   exports, my_relief, hydrosheds, .relief_cache). If a Mapas.command or
+   Mapas.bat from an earlier version is left over, delete it.
+
+DOCUMENTATION
+MANUAL_Mapara.pdf (Portuguese) and MANUAL_Mapara_EN.pdf (English): the full manual.
+INSTALACAO_*.pdf and INSTALLATION_*.pdf: the installation guides.
+CITATION.cff: how to cite the program. LICENSE: MIT licence.

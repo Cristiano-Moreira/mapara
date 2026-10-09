@@ -7,11 +7,12 @@ APP_DIR = Path(__file__).resolve().parents[2]   # the program folder
 STYLE_DIR = APP_DIR / "styles"
 UPLOAD_DIR = APP_DIR / ".uploads"
 EXPORT_DIR = APP_DIR / "exports"
+MY_RELIEF_DIR = APP_DIR / "my_relief"      # created here, not shipped in the packages
 
 
 def ensure_folders():
     """Called on every redraw, so a deleted folder is simply recreated."""
-    for d in (STYLE_DIR, UPLOAD_DIR, EXPORT_DIR):
+    for d in (STYLE_DIR, UPLOAD_DIR, EXPORT_DIR, MY_RELIEF_DIR):
         d.mkdir(exist_ok=True)
 
 
@@ -84,10 +85,14 @@ BASIN_LEVELS = {1: "Continental (level 1)", 2: "Very large (level 2)",
 
 
 EXAMPLE_FILE = APP_DIR / "mapara" / "examples" / "Thayeria_tapajonica.csv"
-# the user packages have the manual next to app.py; the source archive in docs/
-MANUAL_FILE = next((p for p in (APP_DIR / "MANUAL_Mapara.pdf",
-                                APP_DIR / "docs" / "MANUAL_Mapara.pdf") if p.exists()),
-                   APP_DIR / "MANUAL_Mapara.pdf")
+# the user packages have the manuals next to app.py; the source archive in docs/
+def _manual(name):
+    return next((p for p in (APP_DIR / name, APP_DIR / "docs" / name) if p.exists()),
+                APP_DIR / name)
+
+
+MANUAL_FILE = _manual("MANUAL_Mapara.pdf")            # Portuguese
+MANUAL_FILE_EN = _manual("MANUAL_Mapara_EN.pdf")      # English
 
 # Default colours for taxa (the first taxon gets the first colour, ...).
 PALETTES = {

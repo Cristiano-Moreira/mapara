@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from PIL import Image
 from mapara import engine as rm
 
 from .args import build_args, run
-from .config import (EXAMPLE_FILE, EXPORT_DIR, MANUAL_FILE, PREVIEW_DPI,
+from .config import (EXAMPLE_FILE, EXPORT_DIR, MANUAL_FILE, MANUAL_FILE_EN, PREVIEW_DPI,
                      STYLE_DIR, UPLOAD_DIR, WIDTH_PRESETS)
 from .data import EDIT_COLS, points_for_map, point_checks, reset_edits, set_taxon, to_kml
 from .state import TAXON_STYLE_PREFIXES, UI_ONLY, keep_valid
@@ -140,10 +141,13 @@ def welcome():
         example2 = EXAMPLE_FILE.with_name("Scleromystax_RJ.kml")
         c2.button(T["try_example2"], on_click=_load_example, args=(str(example2),),
                   disabled=not example2.exists(), width="stretch")
-        if MANUAL_FILE.exists():
-            c3.download_button(T["manual_btn"], MANUAL_FILE.read_bytes(),
-                               file_name=MANUAL_FILE.name, mime="application/pdf",
-                               width="stretch")
+        for label, f in ((T["manual_btn_pt"], MANUAL_FILE),
+                         (T["manual_btn_en"], MANUAL_FILE_EN)):
+            if f.exists():             # read only when clicked, never on every redraw
+                c3.download_button(label, lambda p=f: p.read_bytes(),
+                                   file_name=f.name, mime="application/pdf",
+                                   width="stretch", on_click="ignore",
+                                   key=f"dl_manual_{f.stem}")
         st.caption(T["example_note"])
 
 
@@ -178,19 +182,112 @@ def _private_path(name):
     return mine / f"{uuid.uuid4().hex[:8]}_{name}"
 
 
+def _touch_session():
+    """Mark this session's download folder as in use. Called whenever the Export
+    tab is drawn, so the tidy-up of old folders never removes one that an open
+    tab still uses."""
+    tag = st.session_state.get("session_tag")
+    if tag:
+        try:
+            os.utime(EXPORT_DIR / ".downloads" / tag, None)
+        except OSError:
+            pass
+
+
+_PUBLISH_LOCK = threading.Lock()
+
+
+def record_path(out):
+    """The record of an exported figure: map.png -> map_png_record.txt. The
+    format is part of the name, so a PNG and a PDF of the same map each keep
+    their own record."""
+    return out.with_name(f"{out.stem}_{out.suffix.lstrip('.').lower()}_record.txt")
+
+
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+class PublishError(OSError):
+    """The pair could not be saved in exports/. restored tells whether the
+    folder is back exactly as it was before. When it is not, left lists the
+    files that are there now, including earlier copies kept under hidden
+    .old names."""
+    def __init__(self, err, restored, left):
+        super().__init__(str(err))
+        self.restored, self.left = restored, left
+
+
 def _publish(private, out, record, rec_file):
-    """The friendly copies in exports/ (map.png and its record), written via a
-    temporary name so a reader never sees half a file."""
+    """The friendly copies in exports/ (map.png and its record), saved as a
+    pair. Both are first written completely under temporary names that belong
+    to this export alone, then put in place one export at a time. If putting
+    either one in place fails, the new files are taken away and the previous
+    figure and record are put back, so the folder never holds the figure of one
+    export next to the record of another. If even that recovery fails, the
+    error says so (PublishError.restored is False) and names what is left.
+    Returns the earlier copies that could not be deleted after a successful
+    save (normally none). Raises PublishError when the pair was not saved."""
     import shutil
-    tmp = out.with_name(out.name + ".tmp")
-    shutil.copy2(private, tmp)
-    os.replace(tmp, out)
-    rtmp = rec_file.with_name(rec_file.name + ".tmp")
-    rtmp.write_text(record, encoding="utf-8")
-    os.replace(rtmp, rec_file)
+    import uuid
+    tag = uuid.uuid4().hex[:8]
+    tmp = out.with_name(f".{tag}_{out.name}.tmp")
+    rtmp = rec_file.with_name(f".{tag}_{rec_file.name}.tmp")
+    try:
+        try:
+            shutil.copy2(private, tmp)
+            rtmp.write_text(record, encoding="utf-8")
+        except OSError as err:
+            raise PublishError(err, True, []) from err   # nothing was touched
+        with _PUBLISH_LOCK:
+            kept, placed = [], []           # (backup, original) / new files in place
+            try:
+                for f in (out, rec_file):
+                    if f.exists():
+                        b = f.with_name(f".{tag}_{f.name}.old")
+                        os.replace(f, b)
+                        kept.append((b, f))
+                os.replace(tmp, out)
+                placed.append(out)
+                os.replace(rtmp, rec_file)
+                placed.append(rec_file)
+            except OSError as err:
+                restored = True
+                backed = {f for _, f in kept}
+                for f in placed:
+                    if f not in backed:     # nothing to put back: remove the new file
+                        try:
+                            f.unlink()
+                        except OSError:
+                            restored = False
+                for b, f in kept:
+                    try:
+                        os.replace(b, f)    # the earlier copy over the new one
+                    except OSError:
+                        restored = False
+                left = [] if restored else sorted(
+                    p.name for p in [out, rec_file] + [b for b, _ in kept] if p.exists())
+                raise PublishError(err, restored, left) from err
+        leftover = []                       # the new pair is saved: only tidying now
+        for b, _ in kept:
+            try:
+                b.unlink(missing_ok=True)
+            except OSError:
+                leftover.append(b.name)
+        return leftover
+    finally:
+        for t in (tmp, rtmp):
+            try:
+                t.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
-def export_record(model, args, info, out, fmt, dpi):
+def export_record(model, args, info, out, fmt, dpi, sha256=None):
     """A plain-text record kept next to the exported figure. Every category of
     points and every data source comes from the completed drawing (info),
     not from the settings."""
@@ -215,6 +312,7 @@ def export_record(model, args, info, out, fmt, dpi):
              "FIGURE",
              f"  file: {out.name} ({fmt.upper()}, {dpi} dpi, "
              f"{st.session_state.width_cm:g} cm wide)",
+             *([f"  SHA-256 of the figure file: {sha256}"] if sha256 else []),
              f"  map area: {w:g} to {e:g} longitude, {s:g} to {n:g} latitude",
              "  taxa: " + ("; ".join(f"{t} ({int((drawn['Taxon'] == t).sum())} points)"
                                      for t in dict.fromkeys(drawn["Taxon"]))
@@ -331,6 +429,7 @@ def preview_tab(model, pts, order, n_inc):
 
 def export_tab(model, pts, order):
     """Figure width, format, resolution, citation and the file itself."""
+    _touch_session()
     st.radio(T["fig_width"], list(WIDTH_PRESETS), key="width_preset",
              horizontal=True, format_func=WIDTH_PRESETS.get)
     if st.session_state.width_preset == "custom":
@@ -410,11 +509,10 @@ def export_tab(model, pts, order):
         if ok:
             used = build_args(model, pts, order, private, dpi, max_quality=maxq)
             record = export_record(model, used, st.session_state.get("last_render"),
-                                   out, fmt, dpi)
-            rec_file = out.with_name(out.stem + "_record.txt")
-            _publish(private, out, record, rec_file)
-            if previous and previous != str(private):
-                Path(previous).unlink(missing_ok=True)   # this session's old copy
+                                   out, fmt, dpi, sha256=_sha256(private))
+            rec_file = record_path(out)
+            # the download is set up first: a problem saving the copy in
+            # exports/ must never take away the file just created
             st.session_state.export = dict(
                 name=out.name, path=str(private), sig=now_sig,
                 record=record, record_name=rec_file.name,
@@ -422,6 +520,18 @@ def export_tab(model, pts, order):
                     n=len(pts), dpi=dpi, fmt=fmt.upper(),
                     taxa=f"{len(order)} taxon" if len(order) == 1 else f"{len(order)} taxa",
                     time=time.strftime("%H:%M")))
+            if previous and previous != str(private):
+                Path(previous).unlink(missing_ok=True)   # this session's old copy
+            try:
+                st.session_state.export["leftover"] = _publish(private, out, record,
+                                                               rec_file)
+                st.session_state.export["published"] = True
+            except OSError as err:          # PublishError, or anything unforeseen
+                st.session_state.export["published"] = False
+                st.session_state.export["publish_error"] = str(err)
+                # unknown outcome: never claim the earlier copy is intact
+                st.session_state.export["restored"] = getattr(err, "restored", False)
+                st.session_state.export["left"] = getattr(err, "left", [])
         else:
             st.error(T["failed"])
             st.code(log, language=None)
@@ -429,6 +539,9 @@ def export_tab(model, pts, order):
     if isinstance(exp, dict):
         if exp["sig"] != now_sig:
             st.warning(T["export_stale"])
+        elif not Path(exp["path"]).exists():
+            st.session_state.pop("export", None)       # the file was tidied away
+            st.warning(T["export_expired"])
         else:
             mime = {"png": "image/png", "tif": "image/tiff", "pdf": "application/pdf",
                     "svg": "image/svg+xml"}[exp["name"].rsplit(".", 1)[-1]]
@@ -442,7 +555,20 @@ def export_tab(model, pts, order):
                                    file_name=exp["record_name"], mime="text/plain",
                                    help=T["record_help"])
             st.caption(exp["summary"])
-            st.caption(T["saved_copy"].format(folder=EXPORT_DIR))
+            if exp.get("published"):
+                st.caption(T["saved_copy"].format(folder=EXPORT_DIR,
+                                                  name=exp["name"],
+                                                  record=exp["record_name"]))
+                if exp.get("leftover"):
+                    st.caption(T["publish_leftover"].format(
+                        folder=EXPORT_DIR, files=", ".join(exp["leftover"])))
+            elif exp.get("restored", True):
+                st.warning(T["publish_failed"].format(
+                    folder=EXPORT_DIR, err=exp.get("publish_error", "")))
+            else:
+                st.error(T["publish_unrestored"].format(
+                    folder=EXPORT_DIR, files=", ".join(exp.get("left", [])),
+                    err=exp.get("publish_error", "")))
 
 
 def main_area(model):

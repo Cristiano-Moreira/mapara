@@ -6,6 +6,8 @@ value is no longer possible) or inside a button/callback. Re-setting widget
 values on every redraw is what caused the "vanishing selection" bugs.
 """
 import json
+import os
+from pathlib import Path
 
 import streamlit as st
 
@@ -15,6 +17,13 @@ from .config import (APP_DIR, BUILTIN_STYLES, CORNER_OPTS, LAKE_STEPS,
                      RIVER_STEPS, STYLE_DIR, WIDGETS)
 
 LAST_SESSION = APP_DIR / ".last_session.json"
+
+
+def last_session_file():
+    """Where the appearance settings are remembered between sessions. The
+    tests give each test its own file (MAPARA_SESSION_FILE), so one test can
+    never start with settings left by another."""
+    return Path(os.environ.get("MAPARA_SESSION_FILE") or LAST_SESSION)
 # interface-only settings stored in styles under "_ui"
 UI_ONLY = ("legend", "legend_pos", "show_inset", "inset_pos", "width_preset",
            "group_mode", "legend_fmt", "two_level", "rl_prefix", "rl_size",
@@ -44,9 +53,9 @@ def restore_and_defaults():
     never restored."""
     if "restored" not in st.session_state:
         st.session_state.restored = True
-        if LAST_SESSION.exists():
+        if last_session_file().exists():
             try:
-                last = json.loads(LAST_SESSION.read_text(encoding="utf-8"))
+                last = json.loads(last_session_file().read_text(encoding="utf-8"))
                 # before 0.10.2 automatic colours were stored as if chosen: skip them
                 old = last.get("_version", "0") < "0.10.2"
                 looks = ("color::", "marker::", "size::", "gcolor::", "tlmarker::")
@@ -75,7 +84,7 @@ def save_memory():
         snapshot = {k: v for k, v in st.session_state.items()
                     if isinstance(k, str) and remembered(k)}
         snapshot["_version"] = rm.VERSION
-        LAST_SESSION.write_text(json.dumps(snapshot, indent=1, default=str,
+        last_session_file().write_text(json.dumps(snapshot, indent=1, default=str,
                                            ensure_ascii=False), encoding="utf-8")
     except Exception:  # noqa: BLE001
         pass

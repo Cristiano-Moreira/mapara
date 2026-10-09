@@ -100,7 +100,7 @@ def map_tab(model):
             st.select_slider(T["river_detail"], RIVER_STEPS, key="river_min_area",
                              format_func=lambda v: "auto" if v == "auto"
                              else f"≥ {v:,} km²", help=T["river_detail_help"])
-            c1, c2 = st.columns([1.2, 6.4], vertical_alignment="bottom")
+            c1, c2 = st.columns([2, 5.6], vertical_alignment="bottom")
             cpick(c1, T["colour"], "river_color")
             if s.advanced:
                 c2.slider(T["opacity"], 0.1, 1.0, key="river_alpha", step=0.05)
@@ -110,7 +110,7 @@ def map_tab(model):
         st.selectbox(T["water_mode"], list(T["water_opts"]), key="water_mode",
                      format_func=T["water_opts"].get, help=T["water_help"])
         if s.water_mode in ("naturalearth", "hydrolakes"):
-            c1, c2 = st.columns([1.2, 6.4], vertical_alignment="bottom")
+            c1, c2 = st.columns([2, 5.6], vertical_alignment="bottom")
             cpick(c1, T["colour"], "lake_color")
             if s.water_mode == "hydrolakes":
                 c2.select_slider(T["lake_min"], LAKE_STEPS, key="lake_min_area")
@@ -213,7 +213,7 @@ def layout_tab():
     with st.expander(f"{T['grid']} · {on(s.gridlines)}", key="exp_grid"):
         st.checkbox(T["grid_on"], key="gridlines")
         if s.gridlines:
-            c1, c2, c3 = st.columns([1.2, 3, 3.4], vertical_alignment="bottom")
+            c1, c2, c3 = st.columns([2, 2.8, 3.2], vertical_alignment="bottom")
             cpick(c1, T["colour"], "grid_color")
             c2.selectbox(T["line"], ["solid", "dashed", "dotted"], key="grid_style")
             c3.slider(T["width"], 0.1, 3.0, key="grid_width", step=0.05)

@@ -45,6 +45,41 @@ def _no_internet():
 _no_internet()
 
 
+def _pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True          # exists but belongs to someone else (or Windows quirks)
+    return True
+
+
+@pytest.fixture(scope="session", autouse=True)
+def one_run_at_a_time():
+    """The tests use the program folder's own working folders (exports,
+    uploads, styles), so two test runs in the same folder at the same time
+    would disturb each other and fail in confusing ways. A second run stops
+    at once with a clear message instead."""
+    lock = ROOT / ".tests_running"
+    try:
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        try:
+            pid = int(lock.read_text().strip() or 0)
+        except (OSError, ValueError):
+            pid = 0
+        if pid and pid != os.getpid() and _pid_alive(pid):
+            pytest.exit(f"another test run (process {pid}) is using this folder; "
+                        f"wait for it to finish", returncode=3)
+        lock.unlink(missing_ok=True)                  # left by a run that crashed
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    os.write(fd, str(os.getpid()).encode())
+    os.close(fd)
+    yield
+    lock.unlink(missing_ok=True)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def offline_layers():
     """Natural Earth layers where the app expects them (no downloads)."""
@@ -56,11 +91,26 @@ def offline_layers():
     yield
 
 
+def session_file():
+    """This test's own remembered-settings file (see own_session_file)."""
+    return Path(os.environ["MAPARA_SESSION_FILE"])
+
+
+@pytest.fixture(autouse=True)
+def own_session_file(tmp_path, monkeypatch):
+    """Every test remembers its settings in its own file. Before 0.19.10 all
+    tests shared .last_session.json in the program folder, so a file written
+    by another run (a second test run at the same time, or an app run that
+    ended late) could change the settings a test asked for (seen as one
+    taxon instead of six, or a missing Remove button)."""
+    monkeypatch.setenv("MAPARA_SESSION_FILE", str(tmp_path / "last_session.json"))
+    yield
+
+
 @pytest.fixture()
 def clean_app():
     """A fresh app folder state: no memory, styles, uploads or exports."""
-    for name in (".last_session.json",):
-        (ROOT / name).unlink(missing_ok=True)
+    session_file().unlink(missing_ok=True)
     for d in ("styles", ".work", "exports", ".uploads", ".relief_cache/openwater",
               ".relief_cache/rivernames"):
         shutil.rmtree(ROOT / d, ignore_errors=True)

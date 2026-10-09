@@ -1,7 +1,7 @@
 """MAPARÁ - mapas rápidos de distribuição de peixes.
 
 The interface. Start it with:   python3 -m streamlit run app.py
-(or double-click Mapas.command on a Mac / Mapas.bat on Windows).
+(or double-click Mapara.command on a Mac / Mapara.bat on Windows).
 
 This file only assembles the pieces; the code lives in the `mapara` package:
   mapara/ui/...   the interface (sidebar tabs, main area, settings, data)

@@ -20,6 +20,7 @@ def inject_css():
     .mapara-head img{height:2.1rem}
     .mapara-head span{font-size:1.65rem;font-weight:700;letter-spacing:.06em}
     .mapara-sub{font-size:.76rem;opacity:.65;margin-bottom:.6rem;line-height:1.35}
+    [data-testid="stCode"] pre{padding-right:2.8rem!important}
     .mapara-swatch{display:inline-block;width:1.05rem;height:1.05rem;border-radius:.2rem;
       margin-right:.25rem;vertical-align:middle}
     </style>""", unsafe_allow_html=True)
@@ -140,7 +141,7 @@ def npick(container, label, key, value, vis="visible"):
 def line_row(color_key, width_key, style_key=None, wmax=6.0, wstep=0.1,
              third=None, width_label=None):
     """Standard row for every line layer: colour · line style · width."""
-    c1, c2, c3 = st.columns([1.2, 3, 3.4], vertical_alignment="bottom")
+    c1, c2, c3 = st.columns([2, 2.8, 3.2], vertical_alignment="bottom")
     cpick(c1, T["colour"], color_key)
     if style_key:
         c2.selectbox(T["line"], list(rm.LINE_STYLES), key=style_key)

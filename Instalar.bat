@@ -25,28 +25,35 @@ if errorlevel 1 (
   exit /b 1
 )
 %PY% -m pip install --upgrade pip
-%PY% -m pip install -r requirements.txt
+REM 1) the exact versions Mapara is tested with, from ready-made packages only
+%PY% -m pip install --only-binary :all: -r requirements.txt
+if errorlevel 1 goto fallback
+echo Installed the library versions Mapara is tested with.
+goto check
+:fallback
+echo.
+echo The tested library versions could not be installed on this computer.
+echo Installing compatible ones...
+echo.
+REM 2) otherwise compatible versions, also from ready-made packages only.
+REM    Versions already installed that fit are kept.
+%PY% -m pip install --only-binary :all: -r requirements-flexible.txt
 if errorlevel 1 (
   echo.
-  echo The tested library versions could not be installed on this computer.
-  echo Installing the most recent compatible ones...
-  echo.
-  %PY% -m pip install -r requirements-flexible.txt
-)
-if errorlevel 1 (
-  echo.
-  echo The installation did NOT finish - see the messages above.
+  echo The installation did NOT finish. See the messages above.
   echo Check the internet connection and run Instalar.bat again.
   pause
   exit /b 1
 )
-%PY% -c "import streamlit, rasterio, pyogrio, shapely, matplotlib" 2>nul
+echo Installed compatible library versions (not the exact tested ones).
+:check
+%PY% -c "import streamlit, rasterio, pyogrio, shapely, matplotlib, scipy, numpy"
 if errorlevel 1 (
   echo.
-  echo Some libraries could not be loaded - see the messages above.
+  echo Some libraries could not be loaded. See the messages above.
   pause
   exit /b 1
 )
 echo.
-echo Done. Now double-click Mapas.bat to start the app.
+echo Done. Now double-click Mapara.bat to start the app.
 pause

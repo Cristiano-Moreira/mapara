@@ -7,7 +7,7 @@ import zipfile
 import pandas as pd
 
 import relief_map as rm
-from conftest import FIX, ROOT, log_groups, new_app
+from conftest import FIX, ROOT, log_groups, new_app, session_file
 from mapara import provenance as pv
 from mapara.ui.project import make_project, read_project
 
@@ -56,7 +56,7 @@ def test_opened_project_gives_the_same_map(clean_app):
                 "show_genera": ["Eleusis"]}
     data = make_project(settings, [ROOT / ".uploads" / "south_america_beetles.csv"], df)
     s, names, edits, meta = read_project(data, ROOT / ".uploads")
-    (ROOT / ".last_session.json").unlink(missing_ok=True)
+    session_file().unlink(missing_ok=True)
     # like 'Open project': files and settings arrive together
     at2 = new_app(**s, pending_edits=edits)
     assert len(log_groups(at2)) == 3                                  # Eleusis only
@@ -81,7 +81,7 @@ def test_methods_text_names_only_the_data_used(tmp_path):
 def test_export_record_file(clean_app):
     at = new_app(["your_species.kml"])
     [b for b in at.button if b.label == "Create file"][0].click().run()
-    rec = (ROOT / "exports" / "map_record.txt").read_text(encoding="utf-8")
+    rec = (ROOT / "exports" / "map_png_record.txt").read_text(encoding="utf-8")
     for part in ("MAPARÁ - record of map.png", "DATA LAYERS", "METHODS TEXT",
                  "REFERENCES", "POINTS DRAWN (CSV)", "Moreira, C. R. (2026)"):
         assert part in rec

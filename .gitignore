@@ -1,4 +1,4 @@
-# Things created while using Mapará - never uploaded
+# Things created while using Mapará, never uploaded
 .relief_cache/
 natural_earth/
 hydrosheds/
@@ -33,3 +33,5 @@ Thumbs.db
 # your own elevation files (not part of the program)
 my_relief/*
 !my_relief/.keep
+.tests_running
+dist/

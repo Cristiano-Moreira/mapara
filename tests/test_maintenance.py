@@ -8,7 +8,7 @@ import zipfile
 import pytest
 
 import relief_map as rm
-from conftest import FIX, ROOT, new_app, table
+from conftest import FIX, ROOT, new_app, table, session_file
 from mapara import provenance as pv
 from mapara.ui.project import ProjectError, make_project, read_project
 
@@ -111,7 +111,7 @@ def test_missing_elevation_file_is_never_silently_replaced(tmp_path):
     assert any("mydem.tif" in w.value for w in at.warning)       # incomplete project
     assert "Elevation source: none" in at.session_state["preview_log"]   # no relief
     # the right file (same name and content) completes the project
-    (ROOT / ".last_session.json").unlink(missing_ok=True)   # a fresh start
+    session_file().unlink(missing_ok=True)   # a fresh start
     at2 = new_app(**s, dem_required=meta["dem"], dem_file=str(dem))
     assert not any("mydem.tif" in w.value for w in at2.warning)
 
@@ -134,7 +134,7 @@ def test_record_categories_and_sources_follow_the_drawing(tmp_path):
                  ext_s=-11.0, ext_n=-9.0, water_mode="hydrolakes",
                  data_folder=str(tmp_path))
     [b for b in at.button if b.label == "Create file"][0].click().run()
-    rec = (ROOT / "exports" / "map_record.txt").read_text(encoding="utf-8")
+    rec = (ROOT / "exports" / "map_png_record.txt").read_text(encoding="utf-8")
     assert "drawn (inside the map frame): 1" in rec
     assert "included but outside the map frame: 1" in rec
     assert "SWITCHED ON BUT NOT AVAILABLE" in rec and "HydroLAKES" in rec

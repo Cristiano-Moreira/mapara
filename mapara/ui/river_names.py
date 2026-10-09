@@ -81,7 +81,7 @@ def river_names_section(model):
                              help=T["rn_pos_help"])
             c2.radio(T["rn_side"], ["above", "below"], key=f"rl_side::{k}",
                      format_func=T["rn_side_opts"].get, horizontal=True)
-        c1, c2, c3 = st.columns([1.2, 3.4, 3], vertical_alignment="bottom")
+        c1, c2, c3 = st.columns([2, 3, 2.6], vertical_alignment="bottom")
         cpick(c1, T["colour"], "rl_color")
         c2.slider(T["text_size"], 4.0, 14.0, key="rl_size", step=0.5)
         c3.checkbox(T["italic_short"], key="rl_italic")
