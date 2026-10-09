@@ -15,9 +15,58 @@ def test_launchers_listen_only_on_this_computer():
     found = [p for p in (ROOT / "Mapara.command", ROOT / "Mapara.bat") if p.exists()]
     if not found:
         pytest.skip("the launchers are not in this folder")
+    import re
     for p in found:
         text = p.read_text(encoding="utf-8")
-        assert "--server.address localhost" in text, p.name
+        # 127.0.0.1, never the name "localhost": on some Windows computers the
+        # browser looks localhost up as IPv6 (::1) and waits on a black page
+        # while the program listens on IPv4 (a tester's Firefox, 0.19.10)
+        assert "--server.address 127.0.0.1" in text, p.name
+        assert "--server.address localhost" not in text, p.name
+        urls = re.findall(r"http://[^\s/'\"]+", text)
+        assert urls and all(u == "http://127.0.0.1:8501" for u in urls), (p.name, urls)
+
+
+def test_the_windows_launcher_hides_the_coloured_welcome_message():
+    """The Windows console showed Streamlit's colour codes as text ("[34m")."""
+    p = ROOT / "Mapara.bat"
+    if not p.exists():
+        pytest.skip("the launcher is not in this folder")
+    assert "--logger.hideWelcomeMessage true" in p.read_text(encoding="utf-8")
+
+
+def test_the_program_answers_on_127_0_0_1_with_the_launcher_settings():
+    """Starts the real program as the launchers do and asks it, by IPv4
+    address, whether it is ready."""
+    import socket
+    import subprocess
+    import sys
+    import time
+    import urllib.request
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "streamlit", "run", "app.py", "--server.port", str(port),
+         "--server.address", "127.0.0.1", "--server.headless", "true",
+         "--browser.gatherUsageStats", "false", "--logger.hideWelcomeMessage", "true"],
+        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        url = f"http://127.0.0.1:{port}/_stcore/health"
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        for _ in range(60):
+            try:
+                with opener.open(url, timeout=2) as r:
+                    assert r.read().strip() == b"ok"
+                    break
+            except OSError:
+                time.sleep(0.5)
+        else:
+            pytest.fail("the program did not answer on 127.0.0.1")
+    finally:
+        proc.terminate()
+        out = proc.communicate(timeout=20)[0].decode(errors="replace")
+    assert "You can now view" not in out          # welcome message hidden
 
 
 def test_old_launcher_names_are_gone_and_messages_use_the_new_ones():

@@ -156,7 +156,7 @@ T["pt"] = dict(
         + ("Safari, Chrome, Firefox" if mac else "Chrome, Firefox, Edge")
         + "), mas <b>os seus arquivos de pontos são processados só no seu computador</b> e "
         "não são enviados a lugar nenhum. O programa usa a internet apenas para baixar "
-        "camadas de dados e, se você pedir, nomes de rios. O endereço <b>localhost</b> "
+        "camadas de dados e, se você pedir, nomes de rios. O endereço <b>127.0.0.1</b> "
         "significa \"este computador\"."),
     before_p2=("A instalação é feita <b>uma única vez</b> por computador e tem quatro etapas: "
                "instalar o Python, colocar a pasta do programa no lugar, instalar as "
@@ -303,7 +303,7 @@ T["pt"] = dict(
               "no quadro do passo 3.",
               "Abre uma janela do Terminal. <b>Deixe-a aberta</b>: é ela que mantém o programa "
               "funcionando.",
-              "Alguns segundos depois o navegador abre o endereço <b>http://localhost:8501</b> "
+              "Alguns segundos depois o navegador abre o endereço <b>http://127.0.0.1:8501</b> "
               "com o programa.",
               "Para <b>fechar</b>: feche a janela do Terminal (confirme <i>Encerrar</i> se o Mac "
               "perguntar)."],
@@ -316,14 +316,14 @@ T["pt"] = dict(
               "normalmente. Por isso o <b>Firewall do Windows</b> em geral não pergunta nada. "
               "Se aparecer uma pergunta sobre permitir o acesso do Python à rede, clique em "
               "<i>Cancelar</i>: o programa funciona do mesmo jeito.",
-              "Alguns segundos depois o navegador abre <b>http://localhost:8501</b> com o "
+              "Alguns segundos depois o navegador abre <b>http://127.0.0.1:8501</b> com o "
               "programa.",
               "Para <b>fechar</b>: feche a janela preta."],
     shortcut=("Dica: clique com o botão direito em Mapara.bat → <i>Enviar para → Área de "
               "trabalho (criar atalho)</i> para ter um atalho à mão."),
     refused_title="\"Não é possível acessar esse site\"",
     refused=lambda mac: (
-        "Se o navegador mostrar <i>\"localhost refused to connect\"</i> "
+        "Se o navegador mostrar <i>\"127.0.0.1 refused to connect\"</i> "
         "(ERR_CONNECTION_REFUSED), o navegador abriu antes de o programa terminar de iniciar. "
         "Espere 20–30 segundos e recarregue a página. Se continuar, leia a mensagem na "
         + ("janela do Terminal." if mac else "janela preta.")),
@@ -371,7 +371,10 @@ T["pt"] = dict(
         ["A janela termina com <i>Installed compatible library versions</i>",
          "As versões testadas não servem para este Mac, e foram instaladas versões "
          "compatíveis. O programa deve funcionar. Informe isso se relatar algum problema."],
-        ["localhost refused to connect", "Espere e recarregue. Se persistir, leia a janela do "
+        ["Página preta, ou o navegador fica carregando sem mostrar o programa",
+         "Digite <b>http://127.0.0.1:8501</b> na barra de endereço. Se você tem um favorito "
+         "antigo com localhost:8501, troque pelo novo endereço."],
+        ["127.0.0.1 refused to connect", "Espere e recarregue. Se persistir, leia a janela do "
          "Terminal."],
         ["Erros ao baixar relevo ou fronteiras numa rede institucional", "A rede pode bloquear "
          "downloads ou exigir proxy. Teste em outra rede ou peça liberação à TI."],
@@ -395,7 +398,10 @@ T["pt"] = dict(
         ["A janela preta abre e fecha imediatamente", "Abra o Prompt de Comando, vá até a pasta "
          "(<font name='Courier'>cd %USERPROFILE%\\Documents\\Mapara</font>) e digite "
          "<font name='Courier'>Mapara.bat</font> para ver a mensagem."],
-        ["localhost refused to connect", "Espere e recarregue. Se persistir, leia a janela "
+        ["Página preta, ou o navegador fica carregando sem mostrar o programa",
+         "Digite <b>http://127.0.0.1:8501</b> na barra de endereço. Se você tem um favorito "
+         "antigo com localhost:8501, troque pelo novo endereço."],
+        ["127.0.0.1 refused to connect", "Espere e recarregue. Se persistir, leia a janela "
          "preta."],
         ["Erros ao baixar relevo ou fronteiras numa rede institucional", "A rede pode bloquear "
          "downloads ou exigir proxy. Teste em outra rede ou peça liberação à TI."],
@@ -418,7 +424,7 @@ T["en"] = dict(
         + ("Safari, Chrome, Firefox" if mac else "Chrome, Firefox, Edge")
         + "), but <b>your point files are processed only on your computer</b> and are not "
         "sent anywhere. The program uses the internet only to download data layers and, if "
-        "you ask for it, river names. The address <b>localhost</b> means \"this computer\"."),
+        "you ask for it, river names. The address <b>127.0.0.1</b> means \"this computer\"."),
     before_p2=("Installation is done <b>once</b> per computer and has four stages: installing "
                "Python, putting the program folder in place, installing the libraries and "
                "(optionally) downloading the river, basin and lake data."),
@@ -560,7 +566,7 @@ T["en"] = dict(
               "of step 3.",
               "A Terminal window opens. <b>Leave it open</b>, because it keeps the program "
               "running.",
-              "A few seconds later the browser opens the address <b>http://localhost:8501</b> "
+              "A few seconds later the browser opens the address <b>http://127.0.0.1:8501</b> "
               "with the program.",
               "To <b>close</b>, close the Terminal window (confirm <i>Terminate</i> if the Mac "
               "asks)."],
@@ -572,14 +578,14 @@ T["en"] = dict(
               "normally. That is why <b>Windows Firewall</b> usually asks nothing. If a question "
               "appears about allowing Python to access the network, click <i>Cancel</i>. The "
               "program works the same way.",
-              "A few seconds later the browser opens <b>http://localhost:8501</b> with the "
+              "A few seconds later the browser opens <b>http://127.0.0.1:8501</b> with the "
               "program.",
               "To <b>close</b>, close the black window."],
     shortcut=("Tip: right click Mapara.bat → <i>Send to → Desktop (create shortcut)</i> to have "
               "a shortcut at hand."),
     refused_title="\"This site can't be reached\"",
     refused=lambda mac: (
-        "If the browser shows <i>\"localhost refused to connect\"</i> (ERR_CONNECTION_REFUSED), "
+        "If the browser shows <i>\"127.0.0.1 refused to connect\"</i> (ERR_CONNECTION_REFUSED), "
         "the browser opened before the program finished starting. Wait 20–30 seconds and "
         "reload the page. If it continues, read the message in the "
         + ("Terminal window." if mac else "black window.")),
@@ -626,7 +632,10 @@ T["en"] = dict(
         ["The window ends with <i>Installed compatible library versions</i>",
          "The tested versions do not fit this Mac, so compatible versions were installed. The "
          "program should work. Mention it if you report a problem."],
-        ["localhost refused to connect", "Wait and reload. If it persists, read the Terminal "
+        ["A black page, or the browser keeps loading without showing the program",
+         "Type <b>http://127.0.0.1:8501</b> in the address bar. If you have an old bookmark "
+         "with localhost:8501, replace it with the new address."],
+        ["127.0.0.1 refused to connect", "Wait and reload. If it persists, read the Terminal "
          "window."],
         ["Errors downloading relief or borders on an institutional network", "The network may "
          "block downloads or require a proxy. Try another network or ask IT for permission."],
@@ -650,7 +659,10 @@ T["en"] = dict(
         ["The black window opens and closes immediately", "Open Command Prompt, go to the "
          "folder (<font name='Courier'>cd %USERPROFILE%\\Documents\\Mapara</font>) and type "
          "<font name='Courier'>Mapara.bat</font> to see the message."],
-        ["localhost refused to connect", "Wait and reload. If it persists, read the black "
+        ["A black page, or the browser keeps loading without showing the program",
+         "Type <b>http://127.0.0.1:8501</b> in the address bar. If you have an old bookmark "
+         "with localhost:8501, replace it with the new address."],
+        ["127.0.0.1 refused to connect", "Wait and reload. If it persists, read the black "
          "window."],
         ["Errors downloading relief or borders on an institutional network", "The network may "
          "block downloads or require a proxy. Try another network or ask IT for permission."],

@@ -43,6 +43,16 @@ from .water import (basins_for_points, draw_rivers, load_lakes_used,
                     load_rivers, map_area_km2)
 
 
+STRAIGHT_LINES_NOTICE = (
+    "**Straight lines across wide rivers or lakes.** On this map, some small rivers "
+    "cross a wide river or lake and appear as straight, parallel lines. They are not "
+    "real channels. HydroRIVERS was computed from the terrain, and on a flat water "
+    "surface there is no slope to follow, so the computed course of each tributary "
+    "simply runs straight across the water to the main channel. To show the water "
+    "surface over these lines, choose *open water: rivers and lakes (JRC)* in "
+    "2 · Map → Lakes and water surfaces.")
+
+
 @dataclass
 class MapContext:
     args: object
@@ -393,6 +403,11 @@ def draw_water(c):
         vector = str(a.output).lower().endswith((".pdf", ".svg"))
         tol = 0.0 if (a.max_quality or vector) else c.res * 0.5
         lines, area = load_rivers(a.rivers, c.extent, min_a, a.cache, tolerance=tol)
+        if (c.grid is not None and not getattr(a, "open_water", False)
+                and getattr(c.grid, "source", "") in ("copernicus", "merged")):
+            from .water import FLAT_WATER_MIN_LINES, straight_lines_over_water
+            if straight_lines_over_water(lines, area, c.grid) >= FLAT_WATER_MIN_LINES:
+                print("WARNING: " + STRAIGHT_LINES_NOTICE)
         from .water import rivers_files
         files = [f.name for f in rivers_files(a.rivers, c.extent)]
         c.use("Rivers", "HydroRIVERS", "v1.0", "hydrosheds",
@@ -558,9 +573,12 @@ def draw_points(c):
             with_heads.append(h)
             last = sec
         c.handles = with_heads
-    if any(q[3] for q in c.pts) and len(c.groups) > 1:
+    # the star's legend entry whenever a star is drawn; with one taxon (legend
+    # shown with Legend > always) it takes that taxon's colour
+    if any(q[3] for q in c.inside):
         c.handles.append(Line2D([], [], ls="none", marker="*",
-                                ms=a.point_size * a.star_scale, mfc="#555555",
+                                ms=a.point_size * a.star_scale,
+                                mfc=colors[0] if len(c.groups) == 1 else "#555555",
                                 mec="white", mew=0.8, label=a.type_label))
 
 

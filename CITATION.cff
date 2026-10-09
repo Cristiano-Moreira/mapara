@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use Mapará in a publication, please cite it as below."
 title: "Mapará: mapas rápidos de distribuição de peixes"
 type: software
-version: "0.19.10"
-date-released: "2026-10-06"
+version: "0.19.11"
+date-released: "2026-10-09"
 license: MIT
 authors:
   - family-names: Moreira

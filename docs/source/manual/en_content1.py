@@ -121,7 +121,7 @@ P.append(sec("s10", "Type localities and names", f"""
 {fig(6, 12, "Type locality and Point names.", "side")}
 <p>The star is a graphic device to highlight localities associated with types. Automatic recognition considers statuses such as <b>holotype, lectotype, neotype and syntype</b>, in Portuguese or English. Paratypes and paralectotypes do not receive a star automatically.</p>
 <p>The status can be in fields such as <b>type</b>, <b>type status</b>, <b>typeStatus</b>, <b>type_category</b>, <b>status</b> or <b>tipo</b>. Check in Columns which field was used.</p>
-<p>In <b>Type locality</b>, change the legend text and the relative size of the star. In <b>Point names</b>, choose to show the names of all points, only of the highlighted ones, or none.</p>
+<p>In <b>Type locality</b>, change the legend text and the relative size of the star. The star appears in the legend whenever there is one on the map. With a single taxon, choose <b>Legend → Show: always</b> so that the legend is shown. In <b>Point names</b>, choose to show the names of all points, only of the highlighted ones, or none.</p>
 <h2>Symbol and type status are distinct</h2>
 <p>In the table, the <b>Type locality</b> column lets you mark or unmark the star. This edit does not turn a specimen into a type or change the original type status. The exported CSV keeps the status and the star choice in separate columns.</p>
 <p>When you reimport a CSV exported by Mapará, the star column preserves the graphic choice.</p>

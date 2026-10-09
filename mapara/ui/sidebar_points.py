@@ -84,8 +84,12 @@ def header_and_styles():
               help=T["style_delete_help"], width="stretch",
               disabled=choice == "—" or choice.startswith(BUILTIN_PREFIX))
     st.session_state["_project_slot"] = sb.container()   # filled once data are read
+    # always one element here, empty or not: an element that comes and goes
+    # above the tabs makes the browser rebuild them, and the sidebar jumps back
+    # to 1 · Points (seen after opening a project, at the next change)
+    msg_slot = sb.empty()
     if st.session_state.get("style_msg"):
-        sb.caption(st.session_state.pop("style_msg"))
+        msg_slot.caption(st.session_state.pop("style_msg"))
     sb.toggle(T["advanced"], key="advanced", help=T["advanced_help"])
     return save_clicked, new_name
 

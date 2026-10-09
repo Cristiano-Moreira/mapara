@@ -21,7 +21,7 @@ O guia completo está em INSTALACAO_Mac.pdf ou INSTALACAO_Windows.pdf.
 PARA ABRIR
 Dê duplo clique em Mapara.bat (Windows) ou Mapara.command (Mac). Deixe aberta a
 janela que aparece, porque é ela que mantém o programa funcionando. O navegador
-abre o programa em http://localhost:8501. O programa só aceita conexões deste
+abre o programa em http://127.0.0.1:8501. O programa só aceita conexões deste
 computador. Para fechar, feche essa janela.
 
 ATUALIZAÇÃO
@@ -59,7 +59,7 @@ The full guide is in INSTALLATION_Mac.pdf or INSTALLATION_Windows.pdf.
 TO OPEN
 Double click Mapara.bat (Windows) or Mapara.command (Mac). Leave the window that
 appears open, because it keeps the program running. The browser opens the
-program at http://localhost:8501. The program accepts connections only from this
+program at http://127.0.0.1:8501. The program accepts connections only from this
 computer. To close it, close that window.
 
 UPDATING

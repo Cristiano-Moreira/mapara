@@ -1,4 +1,4 @@
-# Exact versions Mapará 0.19.10 is tested with (installed by Instalar).
+# Exact versions Mapará 0.19.11 is tested with (installed by Instalar).
 # If they cannot be installed on a computer (e.g. an older macOS), Instalar
 # falls back to requirements-flexible.txt and says so.
 numpy==2.4.4

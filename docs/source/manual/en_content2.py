@@ -8,8 +8,14 @@ P.append(sec("s14", "Rivers, lakes and open water", f"""
 <p>The JRC product used in this version summarises observations from the period 1984–2021. Occurrence is calculated for each calendar month (January, February and so on), pooling the observations of that month across all years, as the ratio between water detections and valid observations. The monthly values are then averaged. This prevents the season with more cloud free observations, usually the dry season, from weighing more in the result. It is not a direct count of days with water. Thresholds such as 25% and 75% do not, by themselves, define ecological classes of seasonal floodplain or permanent water.</p>
 {box("The layer is not a current survey or an exact measurement of river width.")}
 """))
+P.append(sec("s14b", "Small rivers crossing wide rivers and lakes", f"""
+<p>HydroRIVERS was computed from the terrain, following the path water would take downhill. On the surface of a wide river or lake, the terrain is flat and gives no direction. There, the computed course of each tributary crosses the water in a straight line to the main channel. On the map this shows as thin, straight, parallel lines across the river, as on the lower Tapajós (Figure 11, left). These lines are not real channels, but they are part of HydroRIVERS, and Mapará draws them as they are in the data.</p>
+<p>To show the water surface, choose <b>open water: rivers and lakes (JRC)</b> in <b>Lakes and water surfaces</b>. Open water is drawn over the rivers, covers these lines and shows the true width of the river, and the tributaries then reach a visible shore (Figure 11, right). The program warns you when a map has these lines and no open water.</p>
+<p>Open water replaces the HydroLAKES lakes in that menu, but it also shows lakes. The first use needs the JRC blocks for the map area to be downloaded.</p>
+{figpair(11, "tapajos_sem_jrc", "tapajos_com_jrc", "The lower Tapajós without open water, left, with the tributaries crossing the river in straight lines to the main channel, near the left bank. Right, the same map with JRC open water.", w=200)}
+"""))
 P.append(sec("s15", "River names", f"""
-{fig(11, 22, "River names: selection and adjustment of names.", "side")}
+{fig(12, 22, "River names: selection and adjustment of names.", "side")}
 <p>In <b>River names</b>, choose among the rivers available for the area. The list uses Natural Earth names. <b>Find more river names</b> lets you search for additional names in OpenStreetMap when needed.</p>
 <ul>
 <li><b>Before the name:</b> chooses a prefix, such as Rio or R., or none.</li>
@@ -24,16 +30,16 @@ P.append(sec("s15", "River names", f"""
 {box("When you use names obtained from OpenStreetMap, include the credit indicated by the program: © OpenStreetMap contributors. Editing the text shown in Mapará does not change the source dataset.")}
 """))
 P.append(sec("s16", "Coast and political boundaries", f"""
-{fig(12, 24, "Boundaries: coast, countries and states.", "side")}
+{fig(13, 24, "Boundaries: coast, countries and states.", "side")}
 <p>In <b>Boundaries</b>, turn on the coastline and choose the political divisions. Adjust colour, style and thickness so that the background does not compete with the records.</p>
 <p><b>State borders only for</b> restricts state boundaries to the chosen countries. This helps reduce unnecessary information in wide maps.</p>
 <p><b>Coastline from</b> lets you use Natural Earth or, when available, a coast derived from the Copernicus relief. The second option can improve visual coherence in regional coastal maps.</p>
 {box("The coast derived from the relief is an approximation that depends on the grid. It is not an exact coastline, nor one updated for all tides.")}
 <div class="clearfix"></div>
-{fig(13, 26, "Coastal example with records of <i>Scleromystax barbatus</i> and <i>S. prionotos</i>.", "center", width=300)}
+{fig(14, 26, "Coastal example with records of <i>Scleromystax barbatus</i> and <i>S. prionotos</i>.", "center", width=300)}
 """))
 P.append(sec("s17", "Highlighting basins", f"""
-{fig(14, 28, "Example of a highlighted basin shown in the locator map.", "side")}
+{fig(15, 28, "Example of a highlighted basin shown in the locator map.", "side")}
 <p><b>Basin emphasis</b> uses HydroBASINS to select the units that contain the records. You can darken the outside area, draw the outline or use both options.</p>
 <ol>
 <li>Select the basin size or level available in the control.</li>
@@ -45,7 +51,7 @@ P.append(sec("s17", "Highlighting basins", f"""
 <p class="after">If the layer is not available, use the HydroBASINS download in Data folder. A missing highlight can be caused by missing data or by the relation between the points and the selected units. Read the notices.</p>
 """))
 P.append(sec("s18", "Data and disk space", f"""
-{fig(15, 30, "Data folder: available layers and space used.", "side")}
+{fig(16, 30, "Data folder: available layers and space used.", "side")}
 <p><b>Data folder</b> reports which hydrographic data were found. Choose the right region and use the download buttons when a layer is missing.</p>
 <p>Notices and buttons can also appear next to the rivers, basins or lakes option. The size shown helps plan the download. Wait for it to finish and for the data to be prepared before judging the layer.</p>
 <p>Interrupted downloads can be resumed with the button. If the notice reports an invalid file or a read failure, follow the guidance shown. Not every problem can be solved automatically.</p>
@@ -59,7 +65,7 @@ P.append(sec("s18", "Data and disk space", f"""
 {box("Reserve hydrosheds, .relief_cache and exports for the program's work. Do not use these folders to store personal files unrelated to Mapará. Also archive final figures, records and important projects in another folder. The <b>my_relief</b> folder, by contrast, is yours: Remove does not delete files from that folder.")}
 """))
 P.append(sec("s19", "Frame and coordinates", f"""
-{fig(16, 32, "Frame and coordinates and Grid lines.", "side")}
+{fig(17, 32, "Frame and coordinates and Grid lines.", "side")}
 <p>In <b>3 · Layout → Frame and coordinates</b>, choose the interval, the format and the sides on which coordinate labels appear. <b>auto</b> looks for a legible interval for the area and the figure size.</p>
 <p>Use degrees and minutes when you need more detail in reading the frame. Degrees alone may be enough in wide maps. Avoid so many labels that they overlap.</p>
 <p><b>Vertical latitude labels</b> rotates the latitude labels. The choice should favour reading at the final width, not only on the enlarged screen.</p>
@@ -70,8 +76,8 @@ P.append(sec("s19", "Frame and coordinates", f"""
 """))
 P.append(sec("s20", "Legend, locator map and scale", f"""
 <div class="row">
-{fig(17, 34, "Legend: content and position.", "inrow", width=140)}
-{figpair(18, "c18a", "c18b", "Locator map and Scale bar and north arrow.")}
+{fig(18, 34, "Legend: content and position.", "inrow", width=140)}
+{figpair(19, "c18a", "c18b", "Locator map and Scale bar and north arrow.")}
 </div>
 <ul>
 <li><b>Legend:</b> show always, only when there is more than one taxon, or never. Adjust corner, title, size and name format. Check the italics of scientific names.</li>
@@ -82,18 +88,18 @@ P.append(sec("s20", "Legend, locator map and scale", f"""
 {box("The scale is valid for the mean latitude of the map. In maps with a large north to south extent, distortions vary along the figure.")}
 """))
 P.append(sec("s21", "Preview and notices", f"""
-{fig(19, 38, "Preview: Live preview, Redraw now, Zoom and Fit.", "wide")}
+{fig(20, 38, "Preview: Live preview, Redraw now, Zoom and Fit.", "wide")}
 <ul>
 <li><b>Live preview</b> redraws after changes. Turn it off to make several adjustments before clicking <b>Redraw now</b>.</li>
 <li><b>Zoom</b> enlarges the view in the window and <b>Fit</b> adjusts its width. These actions do not replace the choice of export size.</li>
 <li>The preview is computed at a lower resolution than the export. Use it for composition and checking, but also examine the final file.</li>
 </ul>
-{fig(20, 40, "Below the map: status, notice box and Details. The example shows an unavailable lakes layer.", "center", width=320)}
+{fig(21, 40, "Below the map: status, notice box and Details. The example shows an unavailable lakes layer.", "center", width=320)}
 <p>Open the notices to see rejected rows, missing layers and points outside the area. In <b>Details</b>, find information such as the relief source, the computed grid and the layers read. If you need help, send the Mapará version and the text of the notice, along with the action that led to the problem.</p>
 {box("A figure can be generated even without some requested layer. The absence of a fatal error does not confirm that all the desired datasets were drawn.")}
 """))
 P.append(sec("s22", "Exporting: size and format", f"""
-{fig(21, 42, "Top of Export: width, file name, format, resolution and the program reference.", "wide")}
+{fig(22, 42, "Top of Export: width, file name, format, resolution and the program reference.", "wide")}
 <table class="t2"><colgroup><col style="width:16%"><col></colgroup>
 <tr><th>Format</th><th>Use</th></tr>
 <tr><td>PNG</td><td>Raster image, practical for checking and many submissions.</td></tr>
@@ -105,7 +111,7 @@ P.append(sec("s22", "Exporting: size and format", f"""
 {box("<b>Memory notice.</b> Before creating a PNG or TIFF, Mapará estimates the memory the export will use. If it is too much for the computer, it warns you and suggests a lower resolution or width, or PDF. It only proceeds if you tick <i>Create it anyway</i>.")}
 """))
 P.append(sec("s23", "Creating, checking and archiving", f"""
-{fig(22, "c22", "Export: Methods text and references (enlarged extract of the Export tab).", "center", width=430)}
+{fig(23, "c22", "Export: Methods text and references (enlarged extract of the Export tab).", "center", width=430)}
 <ol>
 <li>Type a name in <b>File name</b>. A new export with the same name may replace the previous copy in exports. Use distinct names for versions you want to keep.</li>
 <li>Click <b>Create file</b> and wait. Read the confirmation and any memory or writing notices.</li>
@@ -119,8 +125,8 @@ P.append(sec("s23", "Creating, checking and archiving", f"""
 """))
 P.append(sec("s24", "Saving and opening projects", f"""
 <div class="row">
-{fig(23, 46, "Save project: name and download of the project.", "inrow")}
-{fig(24, 48, "Open project: uploading a .mapara file.", "inrow")}
+{fig(24, 46, "Save project: name and download of the project.", "inrow")}
+{fig(25, 48, "Open project: uploading a .mapara file.", "inrow")}
 </div>
 <p>A <b>project</b> keeps one particular map with its data, and a <b>style</b> keeps an appearance for reuse. In Save project, choose a name and download the <b>.mapara</b> file. Check where the browser saved it.</p>
 <table class="t2"><colgroup><col style="width:50%"><col></colgroup>
@@ -134,10 +140,10 @@ P.append(sec("s24", "Saving and opening projects", f"""
 """))
 P.append(sec("s25", "Styles for other maps", f"""
 <div class="row">
-{fig(25, 50, "Colour relief.", "inrow")}
-{fig(26, 52, "Plain map.", "inrow")}
+{fig(26, 50, "Colour relief.", "inrow")}
+{fig(27, 52, "Plain map.", "inrow")}
 </div>
-{fig(27, 54, "Greyscale for print. The comparison uses the same area and the same records.", "center")}
+{fig(28, 54, "Greyscale for print. The comparison uses the same area and the same records.", "center")}
 <p>The preset styles <b>Colour relief</b>, <b>Plain map</b> and <b>Greyscale for print</b> are starting points. Choose one, adjust the appearance and check how it works for the area and taxa of your map.</p>
 <ul>
 <li><b>Save:</b> keeps the current appearance under a name for reuse.</li>

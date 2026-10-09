@@ -98,9 +98,14 @@ and the PDFs. They never contain a folder where users keep data (`styles`,
 copying the new files over the old ones, and on macOS "Replace" replaces a whole
 folder. The program creates `my_relief` and the other folders when it starts
 (`ui/config.py::ensure_folders`). Both launchers pass `--server.address
-localhost`, so the program is reachable only from the same computer (without it,
-Streamlit listens on every network interface). `tests/test_01910.py` checks the
-launchers.
+127.0.0.1` and open http://127.0.0.1:8501, so the program is reachable only from
+the same computer (without it, Streamlit listens on every network interface).
+Never use the name `localhost` there: 0.19.10 did, and on a tester's Windows
+computer Firefox looked localhost up as IPv6 (::1) while the program listened on
+IPv4, which left a black page. The Windows launcher also passes
+`--logger.hideWelcomeMessage true`, because that console showed Streamlit's
+colour codes as text. `tests/test_01910.py` checks the launchers and starts the
+program once to confirm it answers on 127.0.0.1.
 
 On a Mac, users update by selecting the contents of the new folder with Cmd + A
 and copying them over the old ones. Cmd + A does not select hidden items, so a
@@ -118,6 +123,22 @@ file fails, the previous pair is put back and the interface says the copy in
 `exports/` was not saved. The "saved" message appears only after both files are
 in place.
 
+## Rivers over wide water
+
+HydroRIVERS was traced on a 15" grid. Over a flat water surface (the lower
+Tapajós, Amazon floodplain lakes) the computed course of each small tributary
+runs straight across the water to the main channel, which on a map shows as
+rows of parallel lines. Mapará draws HydroRIVERS exactly as it is (the author's
+decision: no changes to the downloaded data in the drawing). With Copernicus
+relief and no open water layer, `water.straight_lines_over_water` counts such
+crossings: Copernicus flattens wide rivers and lakes to one exact height, so
+cells whose 3×3 neighbourhood has a single height, in patches of at least 5 km²,
+are water (`flat_water_mask`), and a small reach (under 10 000 km²) with a
+straight run over that water is a crossing. From three crossings on, the map
+gets a notice (`render.STRAIGHT_LINES_NOTICE`) that explains the lines and
+points to the open water layer, which is drawn over them. The manual explains it
+with the lower Tapajós with and without open water.
+
 ## One rule for the interface
 
 During a redraw, code never overwrites the value of a widget. Use
@@ -130,4 +151,4 @@ every redraw caused the "vanishing selection" bugs of versions 0.10–0.11.
 2. Rebuild the manuals (`cd docs/source/manual && python3 build_all.py`, after changing the revision and its month in `docs/source/manual/edition.py`) and the installation guides (`cd docs/source/guides && python3 build_guides.py`). Both write into `docs/` and take the version from `mapara/meta.py`. In the packages they sit next to `app.py` as `MANUAL_Mapara.pdf`, `MANUAL_Mapara_EN.pdf`, `INSTALACAO_*.pdf` and `INSTALLATION_*.pdf`. Also change the version in the first line of `requirements.txt` (`tools/LEIA-ME.txt` gets it automatically).
 3. Run the tests, once in normal order and at least once in random order.
 4. Build the packages with `python3 tools/make_release.py` (writes the three zips into `dist/` and stops with an error if a package breaks the rules above), unzip them in a fresh folder and run the suite from the repository package.
-5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.10`). Zenodo then archives it and gives it a DOI.
+5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.11`). Zenodo then archives it and gives it a DOI.

@@ -109,8 +109,8 @@ def check_launchers(read, prefix):
             text = read(prefix + name).decode("utf-8")
         except KeyError:
             continue
-        if "--server.address localhost" not in text:
-            fail(f"{name} does not pass --server.address localhost")
+        if "--server.address 127.0.0.1" not in text:
+            fail(f"{name} does not pass --server.address 127.0.0.1")
     for name in ("Mapara.bat", "Instalar.bat", "LEIA-ME.txt"):
         try:
             data = read(prefix + name)

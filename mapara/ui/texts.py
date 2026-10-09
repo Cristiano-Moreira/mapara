@@ -149,7 +149,8 @@ T = dict(
                      "lakes and borders. Faster, and no elevation download.",
     land="Land", sea="Sea",
     star_help=("Legend entry for type localities, e.g. 'Localidade-tipo' or "
-               "'Holotype'. Shown when the legend has more than one taxon."),
+               "'Holotype'. Shown whenever a star is on the map and the legend is "
+               "shown. With a single taxon, choose Legend > Show: always."),
     names="Point names", names_show="Show names",
     names_opts={"none": "none", "all": "all points", "type": "type localities only"},
     names_help=("Writes each point's name (KML placemark name, or the CSV name "

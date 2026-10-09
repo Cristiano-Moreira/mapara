@@ -161,7 +161,7 @@ P.append(sec("s10", "Localidades-tipo e nomes", f"""
 {fig(6, 12, "Type locality e Point names.", "side")}
 <p>A estrela é um recurso gráfico para destacar localidades associadas aos tipos. O reconhecimento automático considera status como <b>holótipo, lectótipo, neótipo e síntipo</b>, em português ou inglês. Parátipos e paralectótipos não recebem estrela automaticamente.</p>
 <p>O status pode estar em campos como <b>type</b>, <b>type status</b>, <b>typeStatus</b>, <b>type_category</b>, <b>status</b> ou <b>tipo</b>. Confira em Columns qual campo foi utilizado.</p>
-<p>Em <b>Type locality</b>, altere o texto da legenda e o tamanho relativo da estrela. Em <b>Point names</b>, escolha mostrar nomes de todos os pontos, somente dos destacados ou de nenhum.</p>
+<p>Em <b>Type locality</b>, altere o texto da legenda e o tamanho relativo da estrela. A estrela entra na legenda sempre que houver uma no mapa. Com um único táxon, escolha <b>Legend → Show: always</b> para a legenda aparecer. Em <b>Point names</b>, escolha mostrar nomes de todos os pontos, somente dos destacados ou de nenhum.</p>
 <h2>Símbolo e status de tipo são distintos</h2>
 <p>Na tabela, a coluna <b>Type locality</b> permite marcar ou desmarcar a estrela. Essa edição não transforma um exemplar em tipo nem altera o status de tipo original. O CSV exportado conserva o status e a escolha da estrela em colunas separadas.</p>
 <p>Ao reimportar um CSV exportado pelo Mapará, a coluna da estrela preserva a escolha gráfica.</p>
@@ -222,9 +222,16 @@ P.append(sec("s14", "Rios, lagos e água aberta", f"""
 <p>O produto JRC usado nesta versão resume observações do período 1984–2021. A ocorrência é calculada para cada mês do calendário (janeiro, fevereiro e assim por diante), juntando as observações desse mês em todos os anos, como a razão entre detecções de água e observações válidas. Depois se faz a média dos valores mensais. Isso evita que a estação com mais observações sem nuvens, em geral a seca, pese mais no resultado. Ela não é uma contagem direta de dias com água. Limiares como 25% e 75% não definem, por si sós, classes ecológicas de várzea sazonal ou água permanente.</p>
 {box("A camada não é um levantamento atual nem uma medição exata da largura dos rios.")}
 """))
+# ------------------------------------------------------------------ p14b
+P.append(sec("s14b", "Rios pequenos atravessando rios largos e lagos", f"""
+<p>O HydroRIVERS foi calculado a partir do relevo, seguindo o caminho que a água faria descendo o terreno. Sobre a superfície de um rio largo ou de um lago, o relevo é plano e não indica direção. Nesses trechos, o curso calculado de cada afluente atravessa a água em linha reta até o canal principal. No mapa, isso aparece como linhas finas, retas e paralelas cruzando o rio, como no baixo Tapajós (Figura 11, à esquerda). Essas linhas não são canais reais, mas fazem parte do HydroRIVERS, e o Mapará as desenha como estão nos dados.</p>
+<p>Para mostrar a superfície da água, escolha <b>open water: rivers and lakes (JRC)</b> em <b>Lakes and water surfaces</b>. A água aberta é desenhada por cima dos rios, cobre essas linhas e mostra a largura real do rio, e os afluentes passam a chegar a uma margem visível (Figura 11, à direita). O programa avisa quando um mapa tem essas linhas e está sem a água aberta.</p>
+<p>A água aberta substitui os lagos do HydroLAKES nesse menu, mas também mostra os lagos. O primeiro uso exige o download dos blocos do JRC para a área do mapa.</p>
+{figpair(11, "tapajos_sem_jrc", "tapajos_com_jrc", "Baixo Tapajós sem a água aberta, à esquerda, com os afluentes atravessando o rio em linhas retas até o canal principal, junto à margem esquerda. À direita, o mesmo mapa com a água aberta do JRC.", w=200)}
+"""))
 # ------------------------------------------------------------------ p15
 P.append(sec("s15", "Nomes de rios", f"""
-{fig(11, 22, "River names: seleção e ajuste de nomes.", "side")}
+{fig(12, 22, "River names: seleção e ajuste de nomes.", "side")}
 <p>Em <b>River names</b>, escolha os rios disponíveis para a área. A lista usa nomes do Natural Earth. <b>Find more river names</b> permite buscar nomes adicionais no OpenStreetMap, quando necessário.</p>
 <ul>
 <li><b>Before the name:</b> escolhe um prefixo, como Rio ou R., ou nenhum.</li>
@@ -240,17 +247,17 @@ P.append(sec("s15", "Nomes de rios", f"""
 """))
 # ------------------------------------------------------------------ p16
 P.append(sec("s16", "Costa e divisões políticas", f"""
-{fig(12, 24, "Boundaries: costa, países e estados.", "side")}
+{fig(13, 24, "Boundaries: costa, países e estados.", "side")}
 <p>Em <b>Boundaries</b>, ligue a linha de costa e escolha as divisões políticas. Ajuste cor, estilo e espessura sem deixar que o fundo concorra com os registros.</p>
 <p><b>State borders only for</b> restringe as divisas estaduais aos países escolhidos. Isso ajuda a reduzir informação desnecessária em mapas amplos.</p>
 <p><b>Coastline from</b> permite usar Natural Earth ou, quando disponível, uma costa derivada do relevo Copernicus. A segunda opção pode melhorar a coerência visual em mapas costeiros regionais.</p>
 {box("A costa derivada do relevo é uma aproximação dependente da grade, não uma linha de costa exata ou atualizada para todas as marés.")}
 <div class="clearfix"></div>
-{fig(13, 26, "Exemplo costeiro com registros de <i>Scleromystax barbatus</i> e <i>S. prionotos</i>.", "center", width=300)}
+{fig(14, 26, "Exemplo costeiro com registros de <i>Scleromystax barbatus</i> e <i>S. prionotos</i>.", "center", width=300)}
 """))
 # ------------------------------------------------------------------ p17
 P.append(sec("s17", "Destacar bacias", f"""
-{fig(14, 28, "Exemplo de bacia destacada e mostrada no mapa de localização.", "side")}
+{fig(15, 28, "Exemplo de bacia destacada e mostrada no mapa de localização.", "side")}
 <p><b>Basin emphasis</b> usa o HydroBASINS para selecionar unidades que contêm os registros. Você pode escurecer a área externa, desenhar o contorno ou usar ambas as opções.</p>
 <ol>
 <li>Selecione o tamanho ou nível de bacia disponível no controle.</li>
@@ -263,7 +270,7 @@ P.append(sec("s17", "Destacar bacias", f"""
 """))
 # ------------------------------------------------------------------ p18
 P.append(sec("s18", "Dados e espaço em disco", f"""
-{fig(15, 30, "Data folder: camadas disponíveis e espaço utilizado.", "side")}
+{fig(16, 30, "Data folder: camadas disponíveis e espaço utilizado.", "side")}
 <p><b>Data folder</b> informa quais dados hidrográficos foram encontrados. Escolha a região adequada e use os botões de download quando uma camada estiver ausente.</p>
 <p>Avisos e botões também podem aparecer junto à opção de rios, bacias ou lagos. O tamanho indicado ajuda a planejar o download. Aguarde sua conclusão e a preparação dos dados antes de avaliar a camada.</p>
 <p>Downloads interrompidos podem ser retomados pelo botão. Se o aviso indicar arquivo inválido ou falha de leitura, siga a orientação apresentada. Nem todo problema pode ser resolvido automaticamente.</p>
@@ -278,7 +285,7 @@ P.append(sec("s18", "Dados e espaço em disco", f"""
 """))
 # ------------------------------------------------------------------ p19
 P.append(sec("s19", "Moldura e coordenadas", f"""
-{fig(16, 32, "Frame and coordinates e Grid lines.", "side")}
+{fig(17, 32, "Frame and coordinates e Grid lines.", "side")}
 <p>Em <b>3 · Layout → Frame and coordinates</b>, escolha o intervalo, o formato e os lados em que os rótulos de coordenadas aparecem. <b>auto</b> procura um intervalo legível para a área e o tamanho da figura.</p>
 <p>Use graus e minutos quando precisar de maior detalhamento na leitura da moldura. Apenas graus podem bastar em mapas amplos. Evite tantos rótulos que eles se sobreponham.</p>
 <p><b>Vertical latitude labels</b> gira os rótulos de latitude. A escolha deve favorecer a leitura na largura final, não apenas na tela ampliada.</p>
@@ -290,8 +297,8 @@ P.append(sec("s19", "Moldura e coordenadas", f"""
 # ------------------------------------------------------------------ p20
 P.append(sec("s20", "Legenda, localização e escala", f"""
 <div class="row">
-{fig(17, 34, "Legend: conteúdo e posição.", "inrow", width=140)}
-{figpair(18, "c18a", "c18b", "Locator map e Scale bar and north arrow.")}
+{fig(18, 34, "Legend: conteúdo e posição.", "inrow", width=140)}
+{figpair(19, "c18a", "c18b", "Locator map e Scale bar and north arrow.")}
 </div>
 <ul>
 <li><b>Legend:</b> mostrar sempre, apenas quando houver mais de um táxon ou nunca. Ajuste canto, título, tamanho e formato dos nomes. Confira o itálico dos nomes científicos.</li>
@@ -303,19 +310,19 @@ P.append(sec("s20", "Legenda, localização e escala", f"""
 """))
 # ------------------------------------------------------------------ p21
 P.append(sec("s21", "Pré-visualização e avisos", f"""
-{fig(19, 38, "Preview: Live preview, Redraw now, Zoom e Fit.", "wide")}
+{fig(20, 38, "Preview: Live preview, Redraw now, Zoom e Fit.", "wide")}
 <ul>
 <li><b>Live preview</b> redesenha após mudanças. Desligue-o para fazer vários ajustes antes de clicar em <b>Redraw now</b>.</li>
 <li><b>Zoom</b> amplia a visualização na janela e <b>Fit</b> ajusta sua largura. Essas ações não substituem a escolha do tamanho de exportação.</li>
 <li>A prévia é calculada em resolução menor que a exportação. Use-a para composição e conferência, mas examine também o arquivo final.</li>
 </ul>
-{fig(20, 40, "Abaixo do mapa: status, caixa de avisos e Details. O exemplo mostra uma camada de lagos indisponível.", "center", width=320)}
+{fig(21, 40, "Abaixo do mapa: status, caixa de avisos e Details. O exemplo mostra uma camada de lagos indisponível.", "center", width=320)}
 <p>Abra os avisos para ver linhas recusadas, camadas ausentes e pontos fora da área. Em <b>Details</b>, consulte informações como fonte do relevo, grade calculada e camadas lidas. Se precisar de ajuda, envie a versão do Mapará e o texto do aviso, além da ação que levou ao problema.</p>
 {box("Uma figura pode ser gerada mesmo sem alguma camada solicitada. A ausência de erro fatal não confirma que todas as bases desejadas foram desenhadas.")}
 """))
 # ------------------------------------------------------------------ p22
 P.append(sec("s22", "Exportar: tamanho e formato", f"""
-{fig(21, 42, "Parte superior de Export: largura, nome do arquivo, formato, resolução e referência do programa.", "wide")}
+{fig(22, 42, "Parte superior de Export: largura, nome do arquivo, formato, resolução e referência do programa.", "wide")}
 <table class="t2"><colgroup><col style="width:16%"><col></colgroup>
 <tr><th>Formato</th><th>Uso</th></tr>
 <tr><td>PNG</td><td>Imagem raster, prática para conferência e muitas submissões.</td></tr>
@@ -328,7 +335,7 @@ P.append(sec("s22", "Exportar: tamanho e formato", f"""
 """))
 # ------------------------------------------------------------------ p23
 P.append(sec("s23", "Criar, conferir e arquivar", f"""
-{fig(22, "c22", "Export: texto de Métodos e referências (trecho ampliado da aba Export).", "center", width=430)}
+{fig(23, "c22", "Export: texto de Métodos e referências (trecho ampliado da aba Export).", "center", width=430)}
 <ol>
 <li>Digite um nome em <b>File name</b>. Uma nova exportação com o mesmo nome pode substituir a cópia anterior em exports. Use nomes distintos para versões que deseja conservar.</li>
 <li>Clique em <b>Create file</b> e aguarde. Leia a confirmação e eventuais avisos de memória ou gravação.</li>
@@ -343,8 +350,8 @@ P.append(sec("s23", "Criar, conferir e arquivar", f"""
 # ------------------------------------------------------------------ p24
 P.append(sec("s24", "Salvar e abrir projetos", f"""
 <div class="row">
-{fig(23, 46, "Save project: nome e download do projeto.", "inrow")}
-{fig(24, 48, "Open project: envio de um arquivo .mapara.", "inrow")}
+{fig(24, 46, "Save project: nome e download do projeto.", "inrow")}
+{fig(25, 48, "Open project: envio de um arquivo .mapara.", "inrow")}
 </div>
 <p>Um <b>projeto</b> guarda um trabalho específico, e um <b>estilo</b> guarda a aparência para reutilizar. Em Save project, escolha um nome e baixe o arquivo <b>.mapara</b>. Confirme onde o navegador o salvou.</p>
 <table class="t2"><colgroup><col style="width:50%"><col></colgroup>
@@ -359,10 +366,10 @@ P.append(sec("s24", "Salvar e abrir projetos", f"""
 # ------------------------------------------------------------------ p25
 P.append(sec("s25", "Estilos para outros mapas", f"""
 <div class="row">
-{fig(25, 50, "Colour relief.", "inrow")}
-{fig(26, 52, "Plain map.", "inrow")}
+{fig(26, 50, "Colour relief.", "inrow")}
+{fig(27, 52, "Plain map.", "inrow")}
 </div>
-{fig(27, 54, "Greyscale for print. A comparação usa a mesma área e os mesmos registros.", "center")}
+{fig(28, 54, "Greyscale for print. A comparação usa a mesma área e os mesmos registros.", "center")}
 <p>Os estilos prontos <b>Colour relief</b>, <b>Plain map</b> e <b>Greyscale for print</b> são pontos de partida. Escolha um, ajuste a aparência e confira como ele funciona para a área e os táxons do seu mapa.</p>
 <ul>
 <li><b>Save:</b> guarda a aparência atual com um nome para reutilizar.</li>

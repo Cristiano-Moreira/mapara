@@ -231,6 +231,83 @@ def _load_rivers_one(shp, extent, min_upland, cache_dir, tolerance):
     return memo("rivers", key, 4, make)
 
 
+FLAT_WATER_MIN_KM2 = 5.0       # a flat patch smaller than this is not water
+FLAT_WATER_KEEP_UPLAND = 10000  # km2: main channels do run through the water
+FLAT_WATER_MIN_LINES = 3        # fewer crossings than this are not worth a notice
+
+
+def flat_water_mask(grid, min_km2=FLAT_WATER_MIN_KM2):
+    """Wide rivers and lakes in a Copernicus relief grid. Copernicus flattens
+    water surfaces to one exact height (the lower Tapajós is 4 m everywhere),
+    while land, even very flat land, varies from cell to cell. A cell is water
+    when it and its 8 neighbours have the same height, inside a patch of at
+    least min_km2. Sea (no data or 0 m) is left out."""
+    from scipy import ndimage as ndi
+    z = np.asarray(grid.data, dtype="float64")
+    land = np.isfinite(z) & (z > 0)
+    if not land.any():
+        return None
+    zz = np.where(land, z, -1e9)
+    flat = (ndi.maximum_filter(zz, 3) == ndi.minimum_filter(zz, 3)) & land
+    lab, n = ndi.label(flat, structure=np.ones((3, 3)))
+    if n == 0:
+        return None
+    lat = math.radians((grid.north + grid.south) / 2)
+    cell_km2 = (grid.res * 111.32) * (grid.res * 111.32 * math.cos(lat))
+    sizes = np.bincount(lab.ravel())
+    keep = sizes * cell_km2 >= min_km2
+    keep[0] = False
+    mask = keep[lab]
+    return mask if mask.any() else None
+
+
+def _straight(xy, step):
+    """True for a run longer than two grid cells lying on one straight line
+    (within a tenth of a cell): no real river keeps one direction like that."""
+    d = xy[-1] - xy[0]
+    length = math.hypot(d[0], d[1])
+    if length < 2 * step:
+        return False
+    off = np.abs(d[0] * (xy[:, 1] - xy[0, 1]) - d[1] * (xy[:, 0] - xy[0, 0])) / length
+    return bool(off.max() <= 0.1 * step)
+
+
+def straight_lines_over_water(lines, area, grid, keep_upland=FLAT_WATER_KEEP_UPLAND):
+    """How many small rivers cross a wide river or lake in a straight line.
+
+    HydroRIVERS was computed from the terrain, and on a flat water surface
+    there is no slope to follow, so the computed course of each small
+    tributary runs straight across the water to the main channel (seen on the
+    lower Tapajós as rows of parallel lines). Nothing is changed: the lines
+    are drawn as they are in HydroRIVERS, and this count only decides whether
+    the map gets a notice suggesting the open water layer."""
+    mask = flat_water_mask(grid) if grid is not None else None
+    if mask is None or not len(lines):
+        return 0
+    nrows, ncols = mask.shape
+    step = grid.res
+    found = 0
+    for xy, up in zip(lines, area):
+        if up >= keep_upland or len(xy) < 2:
+            continue
+        # points along the line at the grid's spacing, so a long straight
+        # segment is tested along its whole length, not only at its ends
+        seg = np.diff(xy, axis=0)
+        n = np.maximum(1, np.ceil(np.hypot(seg[:, 0], seg[:, 1]) / step).astype(int))
+        t = np.concatenate([np.arange(k) / k for k in n])
+        i0 = np.repeat(np.arange(len(seg)), n)
+        pts = np.vstack([xy[i0] + seg[i0] * t[:, None], xy[-1:]])
+        cols = np.clip(((pts[:, 0] - grid.west) / step).astype(int), 0, ncols - 1)
+        rows = np.clip(((grid.north - pts[:, 1]) / step).astype(int), 0, nrows - 1)
+        wet = np.flatnonzero(mask[rows, cols])
+        if len(wet) < 3:
+            continue
+        runs = np.split(wet, np.flatnonzero(np.diff(wet) > 1) + 1)
+        if any(len(r) >= 3 and _straight(pts[r], step) for r in runs):
+            found += 1
+    return found
+
+
 def draw_rivers(ax, lines, area, min_upland, width_range, color, alpha):
     from matplotlib.collections import LineCollection
     if len(lines) == 0:
