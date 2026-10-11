@@ -44,13 +44,13 @@ from .water import (basins_for_points, draw_rivers, load_lakes_used,
 
 
 STRAIGHT_LINES_NOTICE = (
-    "**Straight lines across wide rivers or lakes.** On this map, some small rivers "
-    "cross a wide river or lake and appear as straight, parallel lines. They are not "
-    "real channels. HydroRIVERS was computed from the terrain, and on a flat water "
-    "surface there is no slope to follow, so the computed course of each tributary "
-    "simply runs straight across the water to the main channel. To show the water "
-    "surface over these lines, choose *open water: rivers and lakes (JRC)* in "
-    "2 · Map → Lakes and water surfaces.")
+    "**Possible straight lines across wide rivers or lakes.** On this map, some small "
+    "rivers seem to cross a wide river or lake as straight, parallel lines. They are "
+    "probably not real channels. HydroRIVERS was computed from the terrain, and on a "
+    "flat water surface there is no slope to follow, so the computed course of a "
+    "tributary can run straight across the water to the main channel. Check these "
+    "rivers on the map. To show the water surface over them, choose *open water: "
+    "rivers and lakes (JRC)* in 2 · Map → Lakes and water surfaces.")
 
 
 @dataclass

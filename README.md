@@ -28,7 +28,7 @@ Mapará is tested with Python 3.13 (the automatic tests also pass on 3.12 and 3.
 
 If you use Mapará in a publication, please cite it:
 
-> Moreira, C. R. (2026) Mapará: mapas rápidos de distribuição de peixes. Version 0.19.11. Computer software.
+> Moreira, C. R. (2026) Mapará: mapas rápidos de distribuição de peixes. Version 0.19.12. Computer software.
 
 The **Cite this repository** button on this page gives the citation in other formats. Please also credit the data layers shown in your map (below).
 

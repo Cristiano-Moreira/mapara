@@ -108,6 +108,19 @@ def test_a_winding_stream_and_the_main_channel_are_not_counted():
     assert straight_lines_over_water(lines[4:], area[4:], _grid_with_lake()) == 0
 
 
+def test_reaches_leaving_the_map_do_not_borrow_water_from_its_edge():
+    """Reviewer's case: reaches that cross the map only over land and go on
+    beyond its southern edge, where the edge cells are water. Before the fix
+    the points outside were moved onto those edge cells and counted."""
+    import numpy as np
+    from mapara.water import straight_lines_over_water
+    g = _grid_with_lake()
+    g.data[-5:, :] = 4.0                      # a flat water strip along the south edge
+    lines = [np.array([[-55.45 + k * 0.02, -2.90], [-55.45 + k * 0.02, -3.40]])
+             for k in range(3)]               # straight, dry inside, mostly outside
+    assert straight_lines_over_water(lines, np.array([100.0] * 3), g) == 0
+
+
 def test_nothing_is_counted_without_copernicus_relief():
     from mapara.water import straight_lines_over_water
     lines, area = _lines()
@@ -138,7 +151,8 @@ def test_the_lines_are_drawn_unchanged_and_the_map_gets_the_notice(monkeypatch, 
     with contextlib.redirect_stdout(out):
         render.draw_water(C)
     assert drawn["lines"] is lines and np.array_equal(drawn["area"], area)
-    assert "Straight lines across wide rivers or lakes" in out.getvalue()
+    assert "Possible straight lines across wide rivers or lakes" in out.getvalue()
+    assert "They are not real channels" not in out.getvalue()
     assert "open water: rivers and lakes (JRC)" in out.getvalue()
 
 

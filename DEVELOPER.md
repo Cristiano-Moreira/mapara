@@ -134,7 +134,7 @@ relief and no open water layer, `water.straight_lines_over_water` counts such
 crossings: Copernicus flattens wide rivers and lakes to one exact height, so
 cells whose 3×3 neighbourhood has a single height, in patches of at least 5 km²,
 are water (`flat_water_mask`), and a small reach (under 10 000 km²) with a
-straight run over that water is a crossing. From three crossings on, the map
+straight run over that water is a crossing (points outside the map never count as water). The notice is worded as a possibility, since a flat patch is a strong hint of water, not proof. From three crossings on, the map
 gets a notice (`render.STRAIGHT_LINES_NOTICE`) that explains the lines and
 points to the open water layer, which is drawn over them. The manual explains it
 with the lower Tapajós with and without open water.
@@ -151,4 +151,4 @@ every redraw caused the "vanishing selection" bugs of versions 0.10–0.11.
 2. Rebuild the manuals (`cd docs/source/manual && python3 build_all.py`, after changing the revision and its month in `docs/source/manual/edition.py`) and the installation guides (`cd docs/source/guides && python3 build_guides.py`). Both write into `docs/` and take the version from `mapara/meta.py`. In the packages they sit next to `app.py` as `MANUAL_Mapara.pdf`, `MANUAL_Mapara_EN.pdf`, `INSTALACAO_*.pdf` and `INSTALLATION_*.pdf`. Also change the version in the first line of `requirements.txt` (`tools/LEIA-ME.txt` gets it automatically).
 3. Run the tests, once in normal order and at least once in random order.
 4. Build the packages with `python3 tools/make_release.py` (writes the three zips into `dist/` and stops with an error if a package breaks the rules above), unzip them in a fresh folder and run the suite from the repository package.
-5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.11`). Zenodo then archives it and gives it a DOI.
+5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.12`). Zenodo then archives it and gives it a DOI.

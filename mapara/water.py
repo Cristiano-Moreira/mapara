@@ -297,9 +297,15 @@ def straight_lines_over_water(lines, area, grid, keep_upland=FLAT_WATER_KEEP_UPL
         t = np.concatenate([np.arange(k) / k for k in n])
         i0 = np.repeat(np.arange(len(seg)), n)
         pts = np.vstack([xy[i0] + seg[i0] * t[:, None], xy[-1:]])
-        cols = np.clip(((pts[:, 0] - grid.west) / step).astype(int), 0, ncols - 1)
-        rows = np.clip(((grid.north - pts[:, 1]) / step).astype(int), 0, nrows - 1)
-        wet = np.flatnonzero(mask[rows, cols])
+        # points outside the grid (the map) are never water: a reach that
+        # only passes the map over land must not borrow the water of the cell
+        # at the map's edge (found in review of 0.19.11)
+        c = np.floor((pts[:, 0] - grid.west) / step).astype(int)
+        r = np.floor((grid.north - pts[:, 1]) / step).astype(int)
+        inside = (c >= 0) & (c < ncols) & (r >= 0) & (r < nrows)
+        hit = np.zeros(len(pts), dtype=bool)
+        hit[inside] = mask[r[inside], c[inside]]
+        wet = np.flatnonzero(hit)
         if len(wet) < 3:
             continue
         runs = np.split(wet, np.flatnonzero(np.diff(wet) > 1) + 1)
