@@ -113,7 +113,8 @@ def reduce_tile(tif, out, progress=None):
     with open(tmp, "wb") as fh:
         np.savez_compressed(fh, west=west, north=north, res=res * k,
                             format=FORMAT, **arrays)
-    tmp.replace(out)
+    from .storage import replace_path
+    replace_path(tmp, out)
     return out
 
 
@@ -132,6 +133,7 @@ def download_tiles(names, cache_dir, progress=None):
     progress(stage, done, total): 'download' in MB over all blocks, then
     'prepare' in rows while reducing."""
     from .hydrosheds import _fetch, check_space
+    from .storage import replace_path, try_unlink
     d = folder(cache_dir)
     d.mkdir(parents=True, exist_ok=True)
     sizes = {n: tile_size_mb(n) for n in names}
@@ -148,10 +150,10 @@ def download_tiles(names, cache_dir, progress=None):
         _fetch(u, part, lambda dn, t, b=before: progress and progress(
             "download", b + dn / 1e6, total or (t / 1e6)))
         tif = d / f"{name}.tif"
-        part.replace(tif)
+        replace_path(part, tif)       # waits while an antivirus reads it
         reduce_tile(tif, reduced_path(cache_dir, name),
                     (lambda dn, t: progress("prepare", dn, t)) if progress else None)
-        tif.unlink(missing_ok=True)
+        try_unlink(tif)
         before += sizes.get(name) or 0
     return [reduced_path(cache_dir, n) for n in names]
 

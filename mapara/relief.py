@@ -117,6 +117,29 @@ def colorize(z, preset, gamma=1.0, lohi=None):
     return rgb, land
 
 
+def _relief_values(grid, preset, sea=None):
+    """The elevations the relief colours, with NaN where it shows sea."""
+    z = grid.data
+    if "bathy" not in PRESETS[preset] and \
+            getattr(grid, "source", "") in ("etopo", "merged"):
+        # Land palettes show the sea flat. Sea is decided by real coastlines
+        # when available (so land below sea level stays land), otherwise by
+        # elevation. Both the ETOPO and the merged Copernicus+ETOPO relief
+        # contain sea floor, so both are treated the same way.
+        z = np.where(sea, np.nan, z) if sea is not None else np.where(z > 0, z, np.nan)
+    return z.astype("float32", copy=False)
+
+
+def relief_land(grid, preset, sea=None):
+    """True where the relief is drawn as land: exactly the rule colorize()
+    uses, so other layers (the basin darkening) meet the sea where the
+    relief does, including land below sea level in an own elevation file."""
+    z = _relief_values(grid, preset, sea)
+    if "bathy" in PRESETS[preset]:
+        return ~np.isnan(z) & (z > 0)
+    return ~np.isnan(z)
+
+
 def shaded_relief(grid, preset, exaggeration, gamma=1.0, sea=None):
     """sea: optional boolean array (True = sea) from real coastlines."""
     key = (id(grid), grid.data.shape, grid.west, grid.north, preset,
@@ -130,15 +153,7 @@ def _shaded_relief(grid, preset, exaggeration, gamma=1.0, sea=None, rows=512):
     rows (with one overlapping row each side, so the shading is exact at the
     block edges) and in single precision: the peak memory stays a small
     multiple of the image itself, whatever its size."""
-    z = grid.data
-    if "bathy" not in PRESETS[preset] and \
-            getattr(grid, "source", "") in ("etopo", "merged"):
-        # Land palettes show the sea flat. Sea is decided by real coastlines
-        # when available (so land below sea level stays land), otherwise by
-        # elevation. Both the ETOPO and the merged Copernicus+ETOPO relief
-        # contain sea floor, so both are treated the same way.
-        z = np.where(sea, np.nan, z) if sea is not None else np.where(z > 0, z, np.nan)
-    z = z.astype("float32", copy=False)
+    z = _relief_values(grid, preset, sea)
     lohi = colour_range(z, preset) if PRESETS[preset]["mode"] == "relative" else None
     strength = np.float32(PRESETS[preset]["shade_strength"])
     lats = grid.north - (np.arange(grid.nrows) + 0.5) * grid.res

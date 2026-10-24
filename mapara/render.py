@@ -34,6 +34,7 @@ from .elevation import build_dem, elevation_source
 from .geo import draw_lines, natural_earth, polygon_patch, read_geoms
 from .layout import (allocate_corners, auto_extent, dms_formatter,
                      draw_borders, draw_furniture, draw_inset, furniture_size,
+                     locator_area,
                      nice_interval, place_names)
 from .meta import APP_NAME, CITATION_EN, VERSION
 from .points import (DEFAULT_COLORS, DEFAULT_MARKERS, read_csv,
@@ -69,6 +70,7 @@ class MapContext:
     boxes: dict = field(default_factory=dict)   # corner boxes (axes fraction)
     used: list = field(default_factory=list)    # data actually used (provenance)
     grid: object = None                          # the relief grid, if drawn
+    relief_sea: object = None                    # its sea pixels (from coastlines)
     relief_failed: bool = False
 
     def use(self, what, dataset, version, ref=None, credit="", ok=True, files=()):
@@ -114,6 +116,11 @@ def set_fonts(args):
     matplotlib.rcParams["mathtext.fontset"] = "custom"
     matplotlib.rcParams["mathtext.it"] = f"{args.font}:italic"
     matplotlib.rcParams["mathtext.rm"] = args.font
+    # text stays text in vector files: TrueType fonts embedded in PDF (journals
+    # refuse Type 3), and real text in SVG, editable in Illustrator or Inkscape
+    matplotlib.rcParams["pdf.fonttype"] = 42
+    matplotlib.rcParams["ps.fonttype"] = 42
+    matplotlib.rcParams["svg.fonttype"] = "none"
     logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 
 
@@ -276,8 +283,9 @@ def draw_background(c, aspect):
         print(f"Elevation source: {getattr(grid, 'source', '?')}")
         c.grid = grid
         _record_relief(c, getattr(grid, "source", "?"))
+        c.relief_sea = sea_mask(grid, a.data_dir)     # also for basin emphasis
         img = shaded_relief(grid, a.preset, a.exaggeration, a.green,
-                            sea=sea_mask(grid, a.data_dir))
+                            sea=c.relief_sea)
         if getattr(grid, "fill_failed", None):
             # own relief only where the own file has data; the rest is a plain
             # map (land and sea) underneath
@@ -486,13 +494,54 @@ def draw_basin_emphasis(c):
         outside = shapely.difference(
             shapely.box(west - 1, south - 1, east + 1, north + 1), c.basin)
         if not outside.is_empty:
-            c.ax.add_artist(polygon_patch(outside, facecolor="#141414",
-                                         alpha=a.basin_shade, edgecolor="none",
-                                         zorder=3.5))
+            _darken_land(c, outside, a.basin_shade)
     if a.basin_outline:
         c.ax.add_artist(polygon_patch(c.basin, facecolor="none",
                                      edgecolor="#222222", linewidth=0.8,
                                      zorder=3.6))
+
+
+def _darken_land(c, outside, alpha):
+    """Darken the land outside the basins; the sea keeps its colour. The
+    land is exactly the land the background shows: the relief's own land
+    pixels (relief.relief_land, the rule its colours use), or the Natural
+    Earth land of a plain map. The inner edges follow
+    the basin outlines as vectors."""
+    import shapely
+    from matplotlib.colors import ListedColormap
+    a, ax, g = c.args, c.ax, c.grid
+    dark = "#141414"
+    if g is not None and not getattr(g, "fill_failed", None):
+        from .relief import relief_land
+        land = relief_land(g, a.preset, c.relief_sea)
+        if land.all():                      # no sea on this map
+            ax.add_artist(polygon_patch(outside, facecolor=dark, alpha=alpha,
+                                        edgecolor="none", zorder=3.5))
+            return
+        xlim, ylim, aspect = ax.get_xlim(), ax.get_ylim(), ax.get_aspect()
+        im = ax.imshow(np.ma.masked_array(np.ones(land.shape, "uint8"), mask=~land),
+                       cmap=ListedColormap([dark]), vmin=0, vmax=1, alpha=alpha,
+                       extent=(g.west, g.west + g.ncols * g.res,
+                               g.north - g.nrows * g.res, g.north),
+                       origin="upper", interpolation="antialiased", zorder=3.5)
+        ax.set_xlim(xlim)                   # imshow must not move the frame
+        ax.set_ylim(ylim)
+        ax.set_aspect(aspect)
+        clip = polygon_patch(outside, facecolor="none", edgecolor="none")
+        clip.set_transform(ax.transData)
+        im.set_clip_path(clip)
+        return
+    west, east, south, north = c.extent
+    try:
+        land = read_geoms(natural_earth("land10", a.data_dir),
+                          (west - 1, south - 1, east + 1, north + 1))
+        outside = shapely.intersection(outside, shapely.union_all(land)) \
+            if len(land) else outside
+    except Exception as exc:  # noqa: BLE001 - without outlines: darken all
+        print(f"Land outlines not available ({exc}); the sea is darkened too.")
+    if not outside.is_empty:
+        ax.add_artist(polygon_patch(outside, facecolor=dark, alpha=alpha,
+                                    edgecolor="none", zorder=3.5))
 
 
 def draw_frame(c):
@@ -552,13 +601,23 @@ def draw_points(c):
         sub = [q for q in c.pts if q[4] == g]
         other = [q for q in sub if not q[3]]
         types = [q for q in sub if q[3]]
-        if other:
+        over = getattr(a, "points_over_stars", False)
+        gid = "points-" + re.sub(r"[^A-Za-z0-9]+", "-", str(
+            a._display.get(g, g))).strip("-")
+        if other:     # above the stars when asked (a thinner rim), so both show
             c.ax.plot([q[0] for q in other], [q[1] for q in other], ls="none",
-                      marker=mk, ms=ms, mfc=col, mec="white", mew=1.0, zorder=4)
+                      marker=mk, ms=ms, mfc=col, mec="white",
+                      mew=0.6 if over else 1.0, zorder=6 if over else 4,
+                      gid=gid)
         if types:
             c.ax.plot([q[0] for q in types], [q[1] for q in types], ls="none",
                       marker="*", ms=ms * a.star_scale, mfc=col, mec="white",
-                      mew=0.8, zorder=5)
+                      mew=0.8, zorder=5, gid=gid.replace("points-", "stars-", 1))
+            if over:      # the star's outline stays on top: never covered
+                c.ax.plot([q[0] for q in types], [q[1] for q in types], ls="none",
+                          marker="*", ms=ms * a.star_scale, mfc="none",
+                          mec="white", mew=0.8, zorder=6.5,
+                          gid=gid.replace("points-", "star-outlines-", 1))
         c.handles.append(Line2D([], [], ls="none", marker=mk, ms=ms, mfc=col,
                                 mec="white", mew=1.0,
                                 label=taxon_label(a._display.get(g, g),
@@ -599,6 +658,10 @@ def draw_corner_elements(c):
     pad_y = 0.015 * c.map_w / c.map_h
     requests = []
     if a.inset != "none":
+        region = getattr(a, "inset_region", None)
+        if region:                    # the interface's Region menu
+            name, a.inset_extent = locator_area(c.extent, region)
+            print(f"Locator map: {name}" + (" (auto)" if region == "auto" else ""))
         iw, ie, is_, in_ = a.inset_extent
         ih = (a.inset_size * c.map_w * (in_ - is_) / (ie - iw)
               / math.cos(math.radians((is_ + in_) / 2)))
@@ -731,6 +794,82 @@ def citation_metadata(output):
     return {}
 
 
+HIDDEN_POINTS_NOTICE = (
+    "**Points possibly hidden under other symbols.** At this map scale, some points "
+    "may be covered by another symbol and be hard to see. {lines}{advice} No point "
+    "is moved.")
+HIDDEN_STAR_ADVICE = (" To see both, tick *Draw points over the stars* in "
+                      "1 · Points → Type locality (star).")
+STAR_CORE = 0.4        # a star covers what lies within 40 % of its outer radius
+
+
+def hidden_points(c):
+    """Points of a taxon that another symbol covers at the figure's final
+    size: {taxon: {"star": n, "<other taxon>": n}}. Only counts, nothing is
+    moved. Order of drawing: other points by taxon (a later taxon on top),
+    then the stars above everything, unless points are drawn over stars."""
+    from scipy.spatial import cKDTree
+    a = c.args
+    order = {g: i for i, g in enumerate(c.groups)}
+    pts = [q for q in c.inside if q[4] in order]
+    if len(pts) < 2:
+        return {}
+    over = getattr(a, "points_over_stars", False)
+    xy = c.ax.transData.transform([(q[0], q[1]) for q in pts]) * 72.0 / c.fig.dpi
+    size = {g: group_size(c, i) for i, g in enumerate(c.groups)}
+    reach = max(max(size.values()) / 2,
+                STAR_CORE * max(size.values()) * a.star_scale / 2)
+    tree = cKDTree(xy)
+    out = {}
+    for i, p in enumerate(pts):
+        if p[3]:                                    # stars are never "hidden"
+            continue
+        rp = size[p[4]] / 2
+        for j in sorted(tree.query_ball_point(xy[i], reach)):
+            q = pts[j]
+            if i == j:
+                continue
+            d = float(np.hypot(*(xy[i] - xy[j])))
+            if q[3]:                                # a star
+                if over:
+                    continue
+                hit = d <= STAR_CORE * size[q[4]] * a.star_scale / 2
+                key = "star"
+            else:
+                if q[4] == p[4] or order[q[4]] < order[p[4]]:
+                    continue                        # same taxon, or drawn below
+                rq = size[q[4]] / 2
+                hit = rq >= 0.8 * rp and d <= rq - 0.5 * rp
+                key = q[4]
+            if hit:
+                out.setdefault(p[4], {}).setdefault(key, 0)
+                out[p[4]][key] += 1
+                break                               # count each point once
+    return out
+
+
+def report_hidden_points(c):
+    hid = hidden_points(c)
+    if not hid:
+        return
+    disp = getattr(c.args, "_display", {}) or {}
+    lines, star = [], False
+    for g in c.groups:
+        parts = []
+        for key, n in hid.get(g, {}).items():
+            what = f"{n} localit{'y' if n == 1 else 'ies'}" if not parts else str(n)
+            if key == "star":
+                star = True
+                parts.append(f"{what} under a type-locality star")
+            else:
+                parts.append(f"{what} under a symbol of {disp.get(key, key)}")
+        if parts:
+            line = f"{disp.get(g, g)}: " + ", ".join(parts)
+            lines.append(line if line.endswith(".") else line + ".")
+    print("WARNING: " + HIDDEN_POINTS_NOTICE.format(
+        lines=" ".join(lines), advice=HIDDEN_STAR_ADVICE if star else ""))
+
+
 # ------------------------------------------------------------------ main
 _DRAWING = threading.Lock()
 _LAST_PRUNE = 0.0
@@ -759,6 +898,34 @@ def render(args):
     return info
 
 
+def _layer_artists(c):
+    out = list(c.fig.get_children())
+    for ax in c.fig.axes:
+        out += ax.get_children()
+    return out
+
+
+def _named(c, name, fn, *args):
+    """Run one drawing step and name what it added, so each part of the map
+    is a named group in an SVG (rivers, legend...). Names change nothing in
+    the drawing. Artists that a step named itself (points of each taxon) keep
+    their names."""
+    from matplotlib.axes import Axes
+    from matplotlib.legend import Legend
+    before = {id(a) for a in _layer_artists(c)}
+    result = fn(*args)
+    new = [a for a in _layer_artists(c) if id(a) not in before and not a.get_gid()]
+    named = {}
+    for a in new:
+        n = ("legend" if isinstance(a, Legend) else
+             "locator-map" if isinstance(a, Axes) else name)
+        if name == "corner-elements" and n == name:
+            n = "scale-bar-and-north-arrow"
+        named[n] = named.get(n, 0) + 1
+        a.set_gid(n if named[n] == 1 else f"{n}-{named[n]}")
+    return result
+
+
 def _render(args):
     scale_elements(args)
     set_fonts(args)
@@ -766,16 +933,17 @@ def _render(args):
     c = MapContext(args=args, pts=pts, groups=groups)
     choose_extent(c)
     aspect = make_figure(c)
-    draw_background(c, aspect)
-    draw_water(c)
-    draw_boundaries(c)
-    draw_basin_emphasis(c)
-    draw_frame(c)
-    draw_points(c)
-    draw_point_names(c)
-    draw_corner_elements(c)
+    _named(c, "relief-or-land", draw_background, c, aspect)
+    _named(c, "rivers-and-lakes", draw_water, c)
+    _named(c, "coast-and-borders", draw_boundaries, c)
+    _named(c, "basin-emphasis", draw_basin_emphasis, c)
+    _named(c, "grid-lines", draw_frame, c)
+    draw_points(c)                     # names its own groups, one per taxon
+    _named(c, "point-names", draw_point_names, c)
+    _named(c, "corner-elements", draw_corner_elements, c)
     fit_final_width(c)
-    draw_river_names(c)                # after the final size: letters in points
+    report_hidden_points(c)            # at the final size, as printed
+    _named(c, "river-names", draw_river_names, c)   # letters in points: final size
     draw_signature(c)
     meta = citation_metadata(args.output)
     if "pil_kwargs" in meta:                     # TIFF: lossless, much smaller

@@ -134,12 +134,19 @@ def build_parser():
     ap.add_argument("--coast-color", default="#4a4a4a")
     ap.add_argument("--coast-width", type=float, default=0.5, help="points")
     ap.add_argument("--inset", default="none", choices=("none", "auto") + CORNERS,
-                    help="corner for a South America locator map "
+                    help="corner for the locator map "
                          "(auto = the free corner with fewest points)")
     ap.add_argument("--inset-size", type=float, default=0.3,
                     help="inset width as a fraction of the map width")
     ap.add_argument("--inset-extent", nargs=4, type=float,
                     default=(-82, -34, -56, 13), metavar=("W", "E", "S", "N"))
+    ap.add_argument("--points-over-stars", action="store_true",
+                    help="draw the points above the type-locality stars, so a "
+                         "point under a star can be seen")
+    ap.add_argument("--inset-region", default=None,
+                    choices=("auto", "sa", "nca", "eu", "af", "as", "oc", "world"),
+                    help="area of the locator map instead of --inset-extent: auto "
+                         "(the continent of the map) or a region")
     ap.add_argument("--basins", help="HydroBASINS folder: highlight in the inset the "
                                      "basin(s) containing the points")
     ap.add_argument("--basin-level", type=int, default=3,

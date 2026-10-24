@@ -10,7 +10,8 @@ from .texts import T
 
 
 def inject_css():
-    """Compact colour squares, always the same size (cosmetic)."""
+    """Compact colour squares, always the same size, and the sidebar
+    sections drawn as cards (cosmetic)."""
     st.markdown("""<style>
     div[data-testid="stColorPickerBlock"]{width:1.9rem!important;height:1.9rem!important;
       min-width:1.9rem!important;}
@@ -23,6 +24,18 @@ def inject_css():
     [data-testid="stCode"] pre{padding-right:2.8rem!important}
     .mapara-swatch{display:inline-block;width:1.05rem;height:1.05rem;border-radius:.2rem;
       margin-right:.25rem;vertical-align:middle}
+    /* sidebar sections as cards: a lit title band, a blue bar when open */
+    [data-testid=stSidebar] [data-testid=stExpander]{margin-bottom:.9rem!important}
+    [data-testid=stSidebar] [data-testid=stExpander] details{border:1px solid #3a4758!important;
+      border-radius:.5rem!important;overflow:hidden;background:#161c25!important}
+    [data-testid=stSidebar] [data-testid=stExpander] summary{background:#2a3546!important;
+      border-left:4px solid #4f93b8!important;padding-top:.55rem!important;
+      padding-bottom:.55rem!important}
+    [data-testid=stSidebar] [data-testid=stExpander] summary p{font-weight:700!important;
+      letter-spacing:.01em;font-size:1.06rem!important}
+    [data-testid=stSidebar] [data-testid=stExpander] details:not([open]) summary{
+      background:#232c39!important;border-left-color:#3a4758!important}
+    [data-testid=stSidebar] [data-testid=stExpanderDetails]{padding-top:.8rem!important}
     </style>""", unsafe_allow_html=True)
 
 

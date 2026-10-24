@@ -14,7 +14,7 @@ P.append(sec("s3", "How to use this manual", """
 <li>Follow the installation guide that comes with the program: <b>INSTALLATION_Mac.pdf</b> or <b>INSTALLATION_Windows.pdf</b> in English, or <b>INSTALACAO_Mac.pdf</b> or <b>INSTALACAO_Windows.pdf</b> in Portuguese. Python 3.13 is the recommended version in the reference guides.</li>
 <li>Unzip the <b>Mapara</b> folder in a fixed place, such as Documents. Run <b>Instalar.command</b> on a Mac or <b>Instalar.bat</b> on Windows and confirm that the installation has finished.</li>
 <li>Open <b>Mapara.command</b> or <b>Mapara.bat</b>. Keep the Terminal or Command Prompt window open while you use the program.</li>
-<li>To update, close Mapará, back up your work and copy the contents of the new Mapara folder (not the folder itself) over the previous installation. Run the installer again to check the dependencies. If a Mapas.command or Mapas.bat from an earlier version is left over, delete it.</li>
+<li>To update, close Mapará, back up your work and copy the contents of the new Mapara folder (not the folder itself) over the previous installation. Run the installer again to check the dependencies.</li>
 </ol>
 <p>The browser is the interface of a program that runs on your computer. Point files are processed locally. The internet is used to obtain layers and, when requested, river names. Also keep important projects and figures outside the program's working folder.</p>
 """))
@@ -41,9 +41,10 @@ P.append(sec("s5", "Getting to know the window", f"""
 <tr><td>1 · Points</td><td>Open files, group records and choose how taxa are represented.</td></tr>
 <tr><td>2 · Map</td><td>Define the area and the background layers.</td></tr>
 <tr><td>3 · Layout</td><td>Compose legend, frame, coordinates, scale and locator map.</td></tr>
+<tr><td>4 · Data</td><td>Download rivers, basins and lakes and see the disk space used.</td></tr>
 <tr><td>Preview / Points table / Export</td><td>Examine the map, check the records and create the final files.</td></tr>
 </table>
-<p>The sidebar sections open and close. Their titles summarise the current setting, such as <b>Relief · regional</b>. Many controls have an explanation under the <b>?</b> symbol.</p>
+<p>The sidebar sections open and close. Their titles summarise the current setting, such as <b>Relief · regional</b>. Many controls have an explanation under the <b>?</b> symbol. More appearance options, such as colours, widths, fonts and sizes, are under <b>Advanced settings</b>, above the tabs.</p>
 """))
 P.append(sec("s6", "Point files", f"""
 {fig(3, 6, "Files: loading data and the summary of what was read.", "side")}
@@ -100,6 +101,7 @@ P.append(sec("s8", "Grouping and filtering", f"""
 {box("The position of taxa in the list may change when you filter the data. Automatic colours follow that position, but manual choices follow the name.")}
 <h2>Check what each name means</h2>
 <p>For the program, <i>Thayeria tapajonica</i>, <i>T. tapajonica</i> and any other spelling are different names. Standardise identification in the dataset when you want them gathered.</p>
+<p>An underscore is read as a space: <i>Gobio_gobio</i> is the same as <i>Gobio gobio</i>. Abbreviations such as sp, cf. and aff. appear as they are in the file and can be edited in the legend text.</p>
 <h2>One file with several species</h2>
 <p>Open the CSV, check the species field in Columns, select <b>species</b> in Group by and examine the legend and the table. If all rows end up in one unexpected group, review the chosen column before changing colours and symbols.</p>
 """))
@@ -122,6 +124,7 @@ P.append(sec("s10", "Type localities and names", f"""
 <p>The star is a graphic device to highlight localities associated with types. Automatic recognition considers statuses such as <b>holotype, lectotype, neotype and syntype</b>, in Portuguese or English. Paratypes and paralectotypes do not receive a star automatically.</p>
 <p>The status can be in fields such as <b>type</b>, <b>type status</b>, <b>typeStatus</b>, <b>type_category</b>, <b>status</b> or <b>tipo</b>. Check in Columns which field was used.</p>
 <p>In <b>Type locality</b>, change the legend text and the relative size of the star. The star appears in the legend whenever there is one on the map. With a single taxon, choose <b>Legend → Show: always</b> so that the legend is shown. In <b>Point names</b>, choose to show the names of all points, only of the highlighted ones, or none.</p>
+<p>At small scales, a point can be hidden under the star of a nearby type locality. Mapará gives a notice when this happens. To see both, tick <b>Draw points over the stars</b>: the taxon's symbol is drawn on top of the star, and no point is moved.</p>
 <h2>Symbol and type status are distinct</h2>
 <p>In the table, the <b>Type locality</b> column lets you mark or unmark the star. This edit does not turn a specimen into a type or change the original type status. The exported CSV keeps the status and the star choice in separate columns.</p>
 <p>When you reimport a CSV exported by Mapará, the star column preserves the graphic choice.</p>
@@ -136,6 +139,7 @@ P.append(sec("s11", "Checking the points table", f"""
 <tr><td>Search / taxon filter</td><td>Helps locate records in the table.</td></tr>
 <tr><td>Reset edits</td><td>Discards the table edits and returns to the information read from the files.</td></tr>
 <tr><td>Save a copy: CSV / KML</td><td>Downloads a copy of the points used, without overwriting the original file.</td></tr></table>
+<p>The exported CSV also carries every column of the original file, such as institution, catalogue number and collector, with the suffix (original) in the name.</p>
 <h2>Interpreting Check</h2>
 <p>Notices may involve similar names, missing genus or species, repeated positions, 0,0 coordinates or points at sea. They do not block the use of the records. Identical coordinates can be legitimate for several lots from the same locality. A coastal point can also be flagged because of the limits of the cartographic base.</p>
 <p>The included total should not be confused with the visible total. Filters and frame limits can leave points outside the figure. The export record tells these situations apart.</p>

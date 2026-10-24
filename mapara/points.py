@@ -194,7 +194,7 @@ def read_csv(path):
         typ = r[typ_c] if typ_c else ""
         pts.append((lon, lat, (r[nam_c] or "").strip() if nam_c else "",
                     is_type_locality(typ, []),
-                    r[grp_c].strip() if grp_c else Path(path).stem))
+                    taxon_words(r[grp_c]) if grp_c else Path(path).stem))
     return pts
 
 
@@ -360,7 +360,7 @@ def guess_columns(cols, rows, kind):
         if hit is not None and hit not in out.values():
             out[role] = hit
     if "species" in out:
-        vals = [r.get(out["species"], "") for r in rows[:200]]
+        vals = [taxon_words(r.get(out["species"], "")) for r in rows[:200]]
         vals = [v for v in vals if v]
         two = sum(len(v.split()) >= 2 and v[0].isupper() for v in vals)
         out["species_is"] = "full" if vals and two / len(vals) >= 0.6 else "epithet"
@@ -373,8 +373,18 @@ def guess_columns(cols, rows, kind):
 DEFAULT_COLORS = ["#b3262d", "#0072b2", "#e69f00", "#009e73", "#cc79a7",
                   "#56b4e9", "#d55e00", "#000000"]
 DEFAULT_MARKERS = ["o", "s", "^", "D", "v", "p", "h", "<"]
-UPRIGHT = {"sp.", "spp.", "sp", "cf.", "aff.", "n.", "nov.", "gen.", "var.",
-           "ssp.", "subsp.", "&", "and", "e"}
+# qualifiers kept upright in the legend, with or without the dot
+# (files from genomic work often write "Gobio_sp_nov", "Cottus_conf_x")
+UPRIGHT = {"sp.", "spp.", "sp", "spp", "cf.", "cf", "conf.", "conf", "aff.", "aff",
+           "n.", "n", "nov.", "nov", "gen.", "gen", "var.", "var", "ssp.", "ssp",
+           "subsp.", "subsp", "&", "and", "e"}
+
+
+def taxon_words(text):
+    """A taxon name with underscores read as spaces ("Gobio_sp_nov" ->
+    "Gobio sp nov") and single spaces. Nothing else is changed: no dots are
+    added, the words stay as written."""
+    return " ".join(str(text or "").replace("_", " ").split())
 
 
 def taxon_label(text, italic=True):

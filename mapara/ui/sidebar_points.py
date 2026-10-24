@@ -274,6 +274,7 @@ def star_section():
         st.text_input(T["star_text"], key="type_label", help=T["star_help"])
         st.slider(T["star_size"], 1.0, 3.5, key="star_scale", step=0.1,
                   help=T["star_size_help"])
+        st.checkbox(T["star_over"], key="points_over_stars", help=T["star_over_help"])
 
 
 def names_section():

@@ -98,21 +98,39 @@ def points_table_tab(model):
         st.caption(T["flagged"].format(n=flagged))
     st.markdown(T["save_copy"])
     e1, e2 = st.columns(2)
-    def csv_bytes():
-        # the type status exactly as in the file, and the star as a separate
-        # yes/no column: the star is a drawing choice, not a specimen status
-        return inc[["Genus", "Epithet", "Species", "Name", "Longitude", "Latitude",
-                    "Status"]].rename(columns={
-            "Epithet": "Species", "Species": "Scientific name",
-            "Status": "Type status"}).assign(
-            **{"Type locality (star)": inc["Type locality"].map({True: "yes",
-                                                                False: ""})}
-        ).to_csv(index=False).encode("utf-8-sig")
     # prepared only when clicked (keeps every redraw fast)
-    e1.download_button("CSV", csv_bytes, "points_used.csv", "text/csv",
+    e1.download_button("CSV", lambda: points_csv(inc, model.tables), "points_used.csv",
+                       "text/csv",
                        width="stretch")
     e2.download_button("KML", lambda: to_kml(inc).encode("utf-8"), "points_used.kml",
                        "application/vnd.google-earth.kml+xml", width="stretch")
+
+
+def points_csv(inc, tables=None):
+    """The points used, as CSV bytes. The type status exactly as in the file,
+    and the star as a separate yes/no column (a drawing choice, not a specimen
+    status). "no" is written too, so a star switched off stays off when the
+    CSV is read again, even where the type status alone would draw one.
+    Then every column of the original files (institution, catalogue number,
+    collector...), as text exactly as written (leading zeros kept), named
+    "<column> (original)" so that reading this CSV again uses Mapará's own
+    columns, never a second latitude."""
+    import pandas as pd
+    out = inc[["Genus", "Epithet", "Species", "Name", "Longitude", "Latitude",
+               "Status"]].rename(columns={
+        "Epithet": "Species", "Species": "Scientific name",
+        "Status": "Type status"}).assign(
+        **{"Type locality (star)": inc["Type locality"].map({True: "yes",
+                                                            False: "no"})})
+    if tables:
+        from .data import original_rows
+        rows, order = original_rows(tables)
+        if order:
+            orig = pd.DataFrame([rows.get(i, {}) for i in inc.index], index=inc.index,
+                                columns=order, dtype=object).fillna("")
+            orig.columns = [f"{c} (original)" for c in order]
+            out = pd.concat([out, orig], axis=1)
+    return out.to_csv(index=False).encode("utf-8-sig")
 
 
 def _load_example(path=None):

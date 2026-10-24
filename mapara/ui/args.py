@@ -102,6 +102,8 @@ def build_args(model, points, order, output, dpi, max_quality=False):
                                                  s.coast_width)
     a.inset = (s.get("inset_pos") or "auto") if s.show_inset else "none"
     a.inset_size = s.inset_size
+    a.inset_region = s.get("inset_region") or "auto"
+    a.points_over_stars = bool(s.get("points_over_stars"))
     use_basins = (s.show_basin and s.show_inset) or s.basin_shade > 0 \
         or s.basin_outline
     a.basins = str(folder) if use_basins else None

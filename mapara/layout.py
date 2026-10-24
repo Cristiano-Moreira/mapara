@@ -50,11 +50,66 @@ def draw_borders(ax, extent, which, data_dir, style, state_countries=None):
                    dashes=LINE_STYLES[style["country_style"]], zorder=3.05)
 
 
+# Locator map regions (W, E, S, N in degrees), in the order of the menu
+LOCATOR_REGIONS = {
+    "sa": ("South America", (-82.0, -34.0, -56.0, 13.0)),
+    "nca": ("North and Central America", (-170.0, -50.0, 5.0, 75.0)),
+    "eu": ("Europe", (-25.0, 45.0, 34.0, 72.0)),
+    "af": ("Africa", (-20.0, 55.0, -36.0, 38.0)),
+    "as": ("Asia", (25.0, 150.0, -12.0, 62.0)),
+    "oc": ("Oceania", (110.0, 180.0, -48.0, 0.0)),
+    "world": ("World", (-180.0, 180.0, -60.0, 85.0)),
+}
+
+
+def locator_area(extent, region="auto"):
+    """(name, (W, E, S, N)) of the locator map. A named region is used as it
+    is. 'auto' takes the continent of the map among those that hold it all
+    (an approximation where the boxes overlap); a map
+    between continents gets the continents it touches together (the whole
+    world when they span most of it)."""
+    if region in LOCATOR_REGIONS:
+        return LOCATOR_REGIONS[region]
+    w, e, s, n = extent
+    conts = {k: v for k, v in LOCATOR_REGIONS.items() if k != "world"}
+    holds = [v for v in conts.values()
+             if v[1][0] <= w and e <= v[1][1] and v[1][2] <= s and n <= v[1][3]]
+    if holds:
+        cx, cy = (w + e) / 2, (s + n) / 2
+        sa, nca = LOCATOR_REGIONS["sa"], LOCATOR_REGIONS["nca"]
+        if sa in holds and nca in holds:
+            # a rough line for the Americas: west of the Panama-Colombia border
+            # or north of 13° N is Central America (Panama, most Antilles); the
+            # rest, including islands just off Venezuela (Trinidad, Grenada),
+            # is South America
+            south = cy < 6.0 or (cy <= 13.0 and cx > -77.2)
+            return sa if south else nca
+        # elsewhere, where boxes overlap (Tangier), the one the map sits
+        # deepest in: an approximation, the Region menu decides otherwise
+        return max(holds, key=lambda v: min(cx - v[1][0], v[1][1] - cx,
+                                            cy - v[1][2], v[1][3] - cy))
+    touch = [v for v in conts.values()
+             if v[1][0] < e and w < v[1][1] and v[1][2] < n and s < v[1][3]]
+    if not touch:                     # e.g. an island away from every box
+        cx, cy = (w + e) / 2, (s + n) / 2
+        touch = [min(conts.values(), key=lambda v: (
+            (v[1][0] + v[1][1]) / 2 - cx) ** 2 + ((v[1][2] + v[1][3]) / 2 - cy) ** 2)]
+    bw = min([w] + [v[1][0] for v in touch]) - 3
+    be = max([e] + [v[1][1] for v in touch]) + 3
+    bs = min([s] + [v[1][2] for v in touch]) - 3
+    bn = max([n] + [v[1][3] for v in touch]) + 3
+    if be - bw > 200:
+        return LOCATOR_REGIONS["world"]
+    name = " + ".join(v[0] for v in touch)
+    return name, (max(bw, -180.0), min(be, 180.0), max(bs, -90.0), min(bn, 90.0))
+
+
 def draw_inset(ax, box, extent, inset_extent, data_dir, basin=None,
                basin_color="#3f7896", box_color="#b3262d"):
     """Locator map: land, countries, optional basin, main extent as a box
     (red, or dark grey in greyscale maps)."""
     iax = ax.inset_axes(list(box), zorder=10)
+    iax.set_gid("locator-map")                  # a named group in SVG files
     _fill_inset(iax, extent, inset_extent, data_dir, basin, basin_color, box_color)
 
 
@@ -150,6 +205,7 @@ def draw_furniture(ax, box, extent, args, map_w_in, map_h_in):
     x0, y0, wf, hf = box
     bw, bh = wf * map_w_in, hf * map_h_in
     fax = ax.inset_axes([x0, y0, wf, hf], zorder=9)
+    fax.set_gid("scale-bar-and-north-arrow")    # a named group in SVG files
     fax.set_xlim(0, bw)
     fax.set_ylim(0, bh)
     fax.set_axis_off()

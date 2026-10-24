@@ -56,7 +56,8 @@ T = dict(
              "Files**. Genus and species columns are recognised."),
     step2_t="Adjust the map",
     step2_d=("Relief, rivers, borders and basin in **2 · Map**; legend, frame and "
-             "scale in **3 · Layout**. Ready-made styles are in the Style menu."),
+             "scale in **3 · Layout**. Ready-made styles are in the Style menu, and "
+             "more appearance options under **Advanced settings**."),
     step3_t="Export",
     step3_d=("PNG, TIFF, PDF or SVG at journal widths (8, 12 or 17 cm) in the "
              "**Export** tab."),
@@ -70,6 +71,7 @@ T = dict(
     manual_btn_en="Manual (English)",
     notices="{n} notice(s)",
     tab_points="1 · Points", tab_map="2 · Map", tab_layout="3 · Layout",
+    tab_data="4 · Data",
     style_pick="Style", style_none="— no style —", style_save="Save",
     style_save_help="Save the current appearance as a style",
     style_name="Style name", style_name_ph="e.g. cris-regional",
@@ -141,6 +143,16 @@ T = dict(
                      "sections": "epithets under genus headings"},
     colour="Colour", symbol="Symbol", size="Size",
     star="Type locality (star)", star_text="Text for the star in the legend",
+    names_merged=("Since 0.19.14 an underscore in a name reads as a space, so these "
+                  "names, kept apart in this project, are now one taxon: {names}. "
+                  "Check the legend and the taxon colours before exporting."),
+    names_merged_kept=("To keep the map as it was, {n} record(s) of those names that "
+                       "the project did not show are marked as not included in the "
+                       "Points table."),
+    star_over="Draw points over the stars",
+    star_over_help=("Where a point lies under a type-locality star, its symbol is "
+                    "drawn on top of the star, so both can be seen. No point is "
+                    "moved."),
     star_size="Star size (× the taxon's symbol)",
     star_size_help="Stars look smaller than solid symbols of the same size, so "
                    "they are drawn larger by default.",
@@ -181,7 +193,7 @@ T = dict(
     lakes="Lakes and reservoirs", lake_min="Smallest lake shown (km²)",
     lake_opts={"none": "none", "naturalearth": "large only (Natural Earth)",
                "hydrolakes": "detailed (HydroLAKES)"},
-    no_rivers_data="HydroRIVERS not found - download it under Data folder below.",
+    no_rivers_data="HydroRIVERS not found - download it in 4 · Data.",
     bounds="Boundaries", coastline="Coastline", countries="Countries",
     states="States", borders="Political borders",
     borders_opts={"none": "none", "states": "states", "countries": "countries",
@@ -312,7 +324,10 @@ T = dict(
                    "the original 30 m, which keeps narrow permanent channels."),
     inline_missing=("{what}: the data for this map's region are not on this "
                     "computer yet, so this layer is not drawn. Download them here "
-                    "(once) - or later under Data folder."),
+                    "(once) - or later in 4 · Data."),
+    inline_zip=("{what}: the data for this map's region are not on this computer "
+                "yet, but the downloaded file {f} is in the data folder. Install "
+                "it here, with no new download."),
     state_countries="State borders only for",
     state_countries_all="all countries",
     state_countries_help=("Leave empty to draw state borders for every country. "
@@ -398,8 +413,22 @@ T = dict(
     hs_failed=("The download did not work: {err}. Check the internet connection "
                "(institutional networks sometimes block it) or download the file "
                "by hand from hydrosheds.org and put it in the data folder."),
+    hs_blocked=("The data were downloaded, but Windows did not let Mapará finish "
+                "installing them. This usually happens while the antivirus is still "
+                "checking the new files. Wait a minute and click 'Install {f}' in "
+                "4 · Data. The file does not need to be downloaded again. "
+                "(Details: {err})"),
+    hs_blocked_part=("The file was downloaded, but Windows did not let Mapará finish "
+                     "saving it. This usually happens while the antivirus is still "
+                     "checking the new file. Wait a minute and click the same download "
+                     "button again: the file already received is kept and, when the "
+                     "server confirms its size, it is used without downloading it "
+                     "again. (Details: {err})"),
     hs_done="{what} is ready.",
-    data="Data folder", data_path="Folder with HydroRIVERS / HydroLAKES / HydroBASINS",
+    data="Data folder",
+    data_intro=("Data for rivers, basins and lakes (HydroSHEDS), downloaded once "
+                "and kept on this computer, and the space Mapará uses."),
+    data_path="Folder with HydroRIVERS / HydroLAKES / HydroBASINS",
     frame="Frame and coordinates", interval="Coordinate interval",
     interval_help="auto: chosen from the map size and figure width, about one "
                   "label every 3 cm (e.g. every 10° on a continental map).",
@@ -413,6 +442,10 @@ T = dict(
     legend_title="Title (optional)",
     inset="Locator map", inset_show="Show locator map", inset_size="Size",
     inset_basin="Colour the basin(s)",
+    inset_region="Region", inset_auto="Auto",
+    inset_region_help=("Area shown in the locator map. Auto picks the continent of "
+                       "the map, and widens the area when the map lies between "
+                       "continents."),
     scale="Scale bar and north arrow", scalebar="Scale bar",
     north="North arrow", font="Font",
     main_preview="Preview", main_points="Points table ({n})",

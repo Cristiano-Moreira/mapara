@@ -27,6 +27,45 @@ RIVER_FILES = ("info.json", "done") + tuple(f"class_{k}.npz" for k in range(4))
 LAKE_FILES = ("info.json", "done", "lakes.npz")
 
 
+class InstallBlocked(RuntimeError):
+    """The system kept refusing to rename a finished folder or file. On
+    Windows this happens while an antivirus or the search indexer is still
+    reading the new files. `zip_name` is the downloaded file to install
+    again later (no new download needed)."""
+    zip_name = ""
+    part = False             # True: the download itself was still to be renamed
+
+
+REPLACE_WAIT = 60.0          # seconds to keep trying before giving up
+
+
+def replace_path(src, dst, wait=None):
+    """Path.replace that waits and tries again while the system refuses
+    (PermissionError: on Windows a file being scanned cannot be renamed for
+    a moment). Raises InstallBlocked if it still refuses after `wait` s."""
+    wait = REPLACE_WAIT if wait is None else wait
+    deadline = time.monotonic() + wait
+    delay = 0.25
+    while True:
+        try:
+            return Path(src).replace(dst)
+        except PermissionError as exc:
+            if time.monotonic() >= deadline:
+                raise InstallBlocked(str(exc)) from exc
+            time.sleep(delay)
+            delay = min(delay * 1.6, 4.0)
+
+
+def try_unlink(path):
+    """Delete a file we no longer need; if the system refuses (a file being
+    scanned), leave it: it is harmless and can be removed later."""
+    try:
+        Path(path).unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
+
+
 SHP_PARTS = (".shp", ".shx", ".dbf", ".prj", ".cpg", ".sbn", ".sbx", ".qix",
              ".shp.xml", ".fix", ".aih", ".ain", ".atx")
 
@@ -258,7 +297,7 @@ def prepare_rivers(shp, folder, progress=None, cache_dir=None):
         shutil.rmtree(tmp, ignore_errors=True)
         raise RuntimeError(f"the compact copy of {shp.name} could not be verified; "
                            f"the original file was kept")
-    tmp.replace(d)
+    replace_path(tmp, d)
     _remove_shapefile(shp, folder)              # only after the copy is verified
     forget_scan()
     if old is not None:
@@ -334,7 +373,7 @@ def prepare_lakes(shp, folder, regions, progress=None):
             raise RuntimeError("the compact copy of the lakes could not be "
                                "verified; the original file was kept")
         shutil.rmtree(d, ignore_errors=True)
-        tmp.replace(d)
+        replace_path(tmp, d)
         out.append(d)
     _remove_shapefile(shp, folder)              # only after all copies are verified
     forget_scan()

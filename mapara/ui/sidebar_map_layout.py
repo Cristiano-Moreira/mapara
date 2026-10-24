@@ -4,6 +4,7 @@ from pathlib import Path
 import streamlit as st
 
 from mapara import engine as rm
+from mapara.layout import LOCATOR_REGIONS
 
 from .config import (APP_DIR, BASIN_LEVELS, INTERVALS, LAKE_STEPS, RIVER_STEPS)
 from .data import freeze_extent
@@ -23,7 +24,7 @@ def _state_countries(ext):
 
 
 def map_tab(model):
-    """Area, relief, water, boundaries, basin emphasis and data folder."""
+    """Area, relief, water, river names, boundaries and basin emphasis."""
     s = st.session_state
     def deg(v, pos, neg):
         return f"{abs(v):g}°{pos if v > 0 else neg if v < 0 else ''}"
@@ -161,28 +162,29 @@ def map_tab(model):
         if basin_on and missing_here("basins", T["hs_basins"]):
             model.notices.append(T["basin_missing"].format(lv=int(s.basin_level)))
 
-    missing = model.status is None or (st.session_state.show_rivers and not model.status["rivers"]) \
-        or (st.session_state.water_mode == "hydrolakes" and not model.status["lakes"])
-    with st.expander(T["data"] + (" · something is missing" if missing else ""),
-                     key="exp_data", expanded=missing):
-        if st.session_state.advanced:
-            st.text_input(T["data_path"], key="data_folder")
-        if model.status is None:
-            st.error("This folder does not exist.")
-        else:
-            hydro_panel(model)
-            space_panel()
-            ne = APP_DIR / "natural_earth"
-            n_ne = len(list(ne.glob("*.shp"))) if ne.exists() else 0
-            st.markdown(f"**Borders, inset, large lakes** - Natural Earth "
-                        f"({n_ne} layer(s) downloaded; others download when first used)")
-            cache = APP_DIR / ".relief_cache"
-            n_cop = len(list((cache / "copernicus").glob("L*/*.npy"))) \
-                if (cache / "copernicus").exists() else 0
-            n_eto = len(list((cache / "etopo").glob("*.tif"))) \
-                if (cache / "etopo").exists() else 0
-            st.markdown(f"**Elevation** - downloaded as needed and kept "
-                        f"({n_cop} Copernicus tile(s), {n_eto} ETOPO block(s) on disk)")
+
+def data_tab(model):
+    """4 · Data: the hydrological downloads, what is on disk and where."""
+    s = st.session_state
+    st.caption(T["data_intro"])
+    if s.advanced:
+        st.text_input(T["data_path"], key="data_folder")
+    if model.status is None:
+        st.error("This folder does not exist.")
+        return
+    hydro_panel(model)
+    space_panel()
+    ne = APP_DIR / "natural_earth"
+    n_ne = len(list(ne.glob("*.shp"))) if ne.exists() else 0
+    st.markdown(f"**Borders, inset, large lakes** - Natural Earth "
+                f"({n_ne} layer(s) downloaded; others download when first used)")
+    cache = APP_DIR / ".relief_cache"
+    n_cop = len(list((cache / "copernicus").glob("L*/*.npy"))) \
+        if (cache / "copernicus").exists() else 0
+    n_eto = len(list((cache / "etopo").glob("*.tif"))) \
+        if (cache / "etopo").exists() else 0
+    st.markdown(f"**Elevation** - downloaded as needed and kept "
+                f"({n_cop} Copernicus tile(s), {n_eto} ETOPO block(s) on disk)")
 
 
 def layout_tab():
@@ -236,6 +238,10 @@ def layout_tab():
         st.checkbox(T["inset_show"], key="show_inset")
         if s.show_inset:
             corner_picker("inset_pos")
+            st.selectbox(T["inset_region"], ["auto", *LOCATOR_REGIONS],
+                         key="inset_region", help=T["inset_region_help"],
+                         format_func=lambda k: T["inset_auto"] if k == "auto"
+                         else LOCATOR_REGIONS[k][0])
             st.slider(T["inset_size"], 0.15, 0.5, key="inset_size", step=0.01)
             c1, c2 = st.columns([5, 1.2], vertical_alignment="bottom")
             c1.checkbox(T["inset_basin"], key="show_basin")

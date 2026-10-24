@@ -89,6 +89,21 @@ against an explicit schema (`ui/project.py::_schema`): add a rule there for
 every new setting. Files the user placed
 elsewhere are read, never modified.
 
+On Windows an antivirus or the search indexer may hold a new file for a while,
+and renaming it then fails with "Access denied" (WinError 5). Every rename of a
+finished download, unpacked folder, prepared copy or cache tile goes through
+`storage.replace_path`, which waits and tries again for up to a minute before
+raising `storage.InstallBlocked`. The download keeps its zip in that case, the
+job records which zip (`Job.blocked`) and the interface says to install that zip
+from 4 · Data later, with no new download. If the refusal comes earlier, while
+renaming the finished `.part` to `.zip`, the job sets `blocked_part` and the
+interface says to click the same download button again: `_fetch` treats a 416
+answer as complete only when its `Content-Range: bytes */N` equals the size we
+have (otherwise it starts again), and `download` first asks the exact size
+(`remote_bytes`): a `.part` of exactly that size is only renamed, one that is
+larger is discarded, and a finished download of another size is refused. Deleting a zip we no longer need uses
+`storage.try_unlink`, which leaves the file if the system refuses.
+
 ## What the packages contain (never break this)
 
 The packages for users hold only program files: launchers, installers, `app.py`,
@@ -139,6 +154,78 @@ gets a notice (`render.STRAIGHT_LINES_NOTICE`) that explains the lines and
 points to the open water layer, which is drawn over them. The manual explains it
 with the lower Tapajós with and without open water.
 
+## Points hidden under other symbols
+
+`render.hidden_points` measures, at the figure's final size, which points of a
+taxon are covered by another symbol: a type-locality star (its centre area,
+`STAR_CORE` of the outer radius) or the symbol of a taxon drawn later. Records
+of one taxon on top of each other are not counted (they look the same either
+way). The map only gets a notice (`render.HIDDEN_POINTS_NOTICE`); no point is
+ever moved. *Draw points over the stars* (`--points-over-stars`) draws the
+other points above the stars, with a thinner white rim, and draws the star's
+outline once more on top, so a point never hides the star (even at Star size
+1.0). The notice says "possibly": the test uses symbol sizes and distances,
+not the drawn pixels.
+
+## Basin emphasis and the sea
+
+The darkening outside the basins covers land only (`render._darken_land`). With
+relief, the land is exactly what the relief colours as land
+(`relief.relief_land`, the rule `colorize` uses, so land below sea level in an
+own elevation file stays land), drawn as a masked image clipped by the vector
+outline of the basins. On a plain map it is the
+Natural Earth land the background draws. Either way the edge along the coast
+is exactly where the background's sea begins.
+
+## Locator map
+
+`layout.LOCATOR_REGIONS` holds the regions of the Region menu. `auto`
+(`layout.locator_area`) takes the continent of the map among those that hold
+it whole. In the Americas a rough line splits them: west of the
+Panama-Colombia border (77.2° W) or north of 13° N is North and Central
+America, the rest South America. So Panama and most of the Antilles get Central
+America, and the Caribbean coast of Colombia and Venezuela gets South America,
+but islands just off that coast (Trinidad, Grenada, Aruba) get South America too; elsewhere, where boxes overlap, it takes the one the map lies in most
+deeply (Tangier gets Africa). This is an approximation, and the manual says so,
+and joins the continents a map touches when it holds none; South American maps
+keep the area all earlier versions used. `--inset-extent` still works from the
+command line when `--inset-region` is not given.
+
+## Names with underscores
+
+Since 0.19.16 an underscore in the genus or species column reads as a space
+(`points.taxon_words`: "Gobio_sp_nov" -> "Gobio sp nov"; nothing else changes,
+no dots are added). Settings saved before that name taxa the old way, so
+projects and the remembered session pass through `state.migrate_names`: each
+taxon setting (colour, symbol, size, legend text) is also given under the new
+name, the species/genus filters are rewritten, and a species column that was
+read as epithets with no genus column is guessed again. Old keys stay (a file
+label keeps its underscores when grouping by file); a setting already present
+under the new name is never overwritten. When a project opens,
+`project.legacy_merges` reads the project's own files to find names that were
+separate then and are one now ("Gobio_gobio" and "Gobio gobio"), whatever the
+colours, and reports them; if the project showed only some species, the records
+of the merged name that were not shown are marked as not included, so the map
+keeps exactly its records. Styles add the new name next to the old one.
+
+## Exported CSV and editable vector files
+
+Since 0.19.17 the points CSV (`main_area.points_csv`) carries, after Mapará's
+own columns, every column of the original files (`data.original_rows`), as text
+exactly as written (leading zeros kept), each named "<column> (original)" so a
+CSV read again still uses Mapará's columns. Rows are matched by the points'
+index ("file#row").
+
+`render.set_fonts` sets `pdf.fonttype`/`ps.fonttype` to 42 (TrueType embedded,
+text editable) and `svg.fonttype` to "none" (real `<text>` in SVG). In
+`render._render` each drawing step runs through `_named`, which gives the new
+artists without a gid a group name ("relief-or-land", "rivers-and-lakes",
+"coast-and-borders", "basin-emphasis", "grid-lines", "point-names",
+"river-names", "legend"); repeated names get -2, -3. Points and stars are named
+per taxon in `draw_points` ("points-<taxon>", "stars-<taxon>"), and
+`layout` names the locator ("locator-map") and the scale bar and north arrow
+("scale-bar-and-north-arrow"). The signature is left unnamed on purpose.
+
 ## One rule for the interface
 
 During a redraw, code never overwrites the value of a widget. Use
@@ -151,4 +238,4 @@ every redraw caused the "vanishing selection" bugs of versions 0.10–0.11.
 2. Rebuild the manuals (`cd docs/source/manual && python3 build_all.py`, after changing the revision and its month in `docs/source/manual/edition.py`) and the installation guides (`cd docs/source/guides && python3 build_guides.py`). Both write into `docs/` and take the version from `mapara/meta.py`. In the packages they sit next to `app.py` as `MANUAL_Mapara.pdf`, `MANUAL_Mapara_EN.pdf`, `INSTALACAO_*.pdf` and `INSTALLATION_*.pdf`. Also change the version in the first line of `requirements.txt` (`tools/LEIA-ME.txt` gets it automatically).
 3. Run the tests, once in normal order and at least once in random order.
 4. Build the packages with `python3 tools/make_release.py` (writes the three zips into `dist/` and stops with an error if a package breaks the rules above), unzip them in a fresh folder and run the suite from the repository package.
-5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.12`). Zenodo then archives it and gives it a DOI.
+5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.17`). Zenodo then archives it and gives it a DOI.

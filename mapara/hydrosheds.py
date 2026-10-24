@@ -10,14 +10,18 @@ environment variable MAPARA_HYDROSHEDS_URL (the tests use a local folder)."""
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import ssl
 import threading
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .storage import InstallBlocked, replace_path, try_unlink
 
 BASE = "https://data.hydrosheds.org/file/"
 AGENT = {"User-Agent": "Mapara (distribution maps for fish systematics)"}
@@ -110,6 +114,23 @@ def _opener():
     return urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx))
 
 
+def remote_bytes(product, region="sa"):
+    """Exact size in bytes announced by the server (or of a local file), or
+    None if it cannot be asked. Used to recognise a download that is already
+    complete; never estimated."""
+    u = url(product, region)
+    if not u.startswith("http"):
+        p = Path(urllib.request.url2pathname(u.split("file://", 1)[-1]))
+        return p.stat().st_size if p.exists() else None
+    try:
+        req = urllib.request.Request(u, method="HEAD", headers=AGENT)
+        with _opener().open(req, timeout=15) as r:
+            n = r.headers.get("Content-Length")
+            return int(n) if n else None
+    except Exception:  # noqa: BLE001 - unknown: download as usual
+        return None
+
+
 def remote_size(product, region="sa"):
     """Size in MB announced by the server, or None if it cannot be asked."""
     u = url(product, region)
@@ -135,7 +156,21 @@ def _fetch(u, part, report):
         headers["Range"] = f"bytes={have}-"
     opener = _opener() if u.startswith("http") else urllib.request.build_opener()
     req = urllib.request.Request(u, headers=headers) if u.startswith("http") else u
-    with opener.open(req, timeout=60) as r:
+    try:
+        r = opener.open(req, timeout=60)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 416 or not have:
+            raise
+        # nothing left to send from that point: complete only if the server's
+        # size ("bytes */N") is exactly what we have; otherwise start again
+        rng = exc.headers.get("Content-Range", "") if exc.headers is not None else ""
+        m = re.match(r"bytes \*/(\d+)", rng or "")
+        if m and int(m.group(1)) == have:
+            report(have, have)
+            return have
+        part.unlink(missing_ok=True)
+        return _fetch(u, part, report)
+    with r:
         resumed = getattr(r, "status", 200) == 206
         size = int(r.headers.get("Content-Length") or 0)
         done = have if resumed else 0
@@ -265,7 +300,11 @@ def install_zip(zip_path, product, region=None, cache_dir=None, progress=None):
                 shutil.rmtree(target)                 # an earlier install, untouched
             else:
                 target = _free_name(target)           # someone else's folder: keep it
-        partial.replace(target)
+        replace_path(partial, target)   # waits while an antivirus reads the files
+    except InstallBlocked as exc:
+        shutil.rmtree(partial, ignore_errors=True)    # our own temporary folder only
+        exc.zip_name = zip_path.name                  # the zip stays: install it later
+        raise
     except BaseException:
         shutil.rmtree(partial, ignore_errors=True)    # our own temporary folder only
         raise
@@ -278,16 +317,25 @@ def install_zip(zip_path, product, region=None, cache_dir=None, progress=None):
         from . import storage
         folder = zip_path.parent.parent if zip_path.parent.name == "hydrosheds" \
             else zip_path.parent
-        if product == "rivers":
-            out = storage.prepare_rivers(
-                hits[0], folder, cache_dir=cache_dir,
-                progress=(lambda d, t: progress("prepare", d, t)) if progress else None)
-        else:
-            out = storage.prepare_lakes(hits[0], folder, [region or "sa"], progress)[0]
+        try:
+            out = _prepare(storage, product, hits[0], folder, region, cache_dir,
+                           progress)
+        except InstallBlocked as exc:
+            exc.zip_name = zip_path.name
+            raise
         if storage.is_managed(zip_path, folder):
-            zip_path.unlink(missing_ok=True)    # Mapará's own download; a zip the
-        return out                              # user placed elsewhere is kept
+            try_unlink(zip_path)        # Mapará's own download; a zip the
+        return out                      # user placed elsewhere is kept
     return hits[0]
+
+
+def _prepare(storage, product, shp, folder, region, cache_dir, progress):
+    """The compact copy the maps read (rivers by size class, lakes by region)."""
+    if product == "rivers":
+        return storage.prepare_rivers(
+            shp, folder, cache_dir=cache_dir,
+            progress=(lambda d, t: progress("prepare", d, t)) if progress else None)
+    return storage.prepare_lakes(shp, folder, [region or "sa"], progress)[0]
 
 
 def download(product, region, folder, progress=None, cache_dir=None):
@@ -304,10 +352,29 @@ def download(product, region, folder, progress=None, cache_dir=None):
         have = part.stat().st_size / 1e6 if part.exists() else 0
         check_space(dest, ((size - have) + size * 2.5) / 1000 + 0.2,
                     f"{PRODUCTS[product]['name']}")
-    _fetch(u, part, lambda d, t: progress and progress("download", d / 1e6, t / 1e6))
-    part.replace(zip_path)
+    exact = remote_bytes(product, region)
+    have = part.stat().st_size if part.exists() else 0
+    if exact and have > exact:
+        part.unlink()                    # not this file: start again
+        have = 0
+    if exact and have == exact:
+        # finished earlier (e.g. Windows refused the rename): no new download
+        if progress:
+            progress("download", have / 1e6, have / 1e6)
+    else:
+        _fetch(u, part, lambda d, t: progress and progress("download", d / 1e6,
+                                                           t / 1e6))
+        if exact and part.stat().st_size != exact:
+            raise RuntimeError(f"the download has {part.stat().st_size / 1e6:.0f} MB "
+                               f"instead of {exact / 1e6:.0f} MB - click the button "
+                               f"again")
+    try:
+        replace_path(part, zip_path)     # waits while an antivirus reads it
+    except InstallBlocked as exc:
+        exc.part = True                  # complete, but still named .part: the
+        raise                            # next click finishes it, no new download
     shp = install_zip(zip_path, product, region, cache_dir, progress)
-    zip_path.unlink(missing_ok=True)
+    try_unlink(zip_path)
     return shp
 
 
@@ -350,6 +417,9 @@ class Job:
     started: float = field(default_factory=time.time)
     error: str = ""
     no_space: bool = False          # failed because the disk was (nearly) full
+    blocked: str = ""               # the system kept refusing to finish the
+                                    # install: the zip to install again later
+    blocked_part: bool = False      # ... or to rename the finished download
     result: str = ""
     _t0: float = 0.0
     _d0: float = 0.0
@@ -392,6 +462,13 @@ def _run(job, folder, cache_dir, zip_path=None):
         job.result, job.stage = str(shp), "done"
     except NoSpace as exc:
         job.error, job.no_space, job.stage = str(exc), True, "failed"
+    except InstallBlocked as exc:
+        job.error, job.stage = str(exc), "failed"
+        if getattr(exc, "part", False):
+            job.blocked_part = True
+        else:
+            job.blocked = exc.zip_name or (Path(zip_path).name if zip_path else "")
+            job.blocked_part = not job.blocked
     except Exception as exc:  # noqa: BLE001 - reported in the interface
         job.error, job.stage = str(exc), "failed"
 

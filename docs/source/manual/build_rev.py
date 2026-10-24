@@ -47,7 +47,7 @@ P.append(sec("s3", "Como usar este manual", """
 <li>Siga o guia <b>INSTALACAO_Mac.pdf</b> ou <b>INSTALACAO_Windows.pdf</b> que acompanha o programa. Python 3.13 é a versão recomendada nos guias de referência.</li>
 <li>Descompacte a pasta <b>Mapara</b> em um local fixo, como Documentos. Execute <b>Instalar.command</b> no Mac ou <b>Instalar.bat</b> no Windows e confirme que a instalação terminou.</li>
 <li>Abra <b>Mapara.command</b> ou <b>Mapara.bat</b>. Mantenha aberta a janela do Terminal ou do Prompt de Comando enquanto usa o programa.</li>
-<li>Para atualizar, feche o Mapará, faça uma cópia de segurança dos seus trabalhos e copie o conteúdo da nova pasta Mapara (não a pasta inteira) sobre a instalação anterior. Execute o instalador novamente para conferir as dependências. Se sobrar um Mapas.command ou Mapas.bat de uma versão anterior, apague-o.</li>
+<li>Para atualizar, feche o Mapará, faça uma cópia de segurança dos seus trabalhos e copie o conteúdo da nova pasta Mapara (não a pasta inteira) sobre a instalação anterior. Execute o instalador novamente para conferir as dependências.</li>
 </ol>
 <p>O navegador é a interface de um programa executado no seu computador. Os arquivos de pontos são processados localmente. A internet é usada para obter camadas e, quando solicitado, nomes de rios. Guarde projetos e figuras importantes também fora da pasta de trabalho do programa.</p>
 """))
@@ -76,9 +76,10 @@ P.append(sec("s5", "Conheça a janela", f"""
 <tr><td>1 · Points</td><td>Abrir arquivos, agrupar registros e escolher a representação dos táxons.</td></tr>
 <tr><td>2 · Map</td><td>Definir a área e as camadas de fundo.</td></tr>
 <tr><td>3 · Layout</td><td>Compor legenda, moldura, coordenadas, escala e mapa de localização.</td></tr>
+<tr><td>4 · Data</td><td>Baixar rios, bacias e lagos e ver o espaço usado no disco.</td></tr>
 <tr><td>Preview / Points table / Export</td><td>Examinar o mapa, conferir os registros e criar os arquivos finais.</td></tr>
 </table>
-<p>As seções da barra lateral abrem e fecham. Seus títulos resumem a configuração atual, como <b>Relief · regional</b>. Muitos controles têm uma explicação no símbolo <b>?</b>.</p>
+<p>As seções da barra lateral abrem e fecham. Seus títulos resumem a configuração atual, como <b>Relief · regional</b>. Muitos controles têm uma explicação no símbolo <b>?</b>. Mais opções de aparência, como cores, espessuras, fontes e tamanhos, ficam em <b>Advanced settings</b>, acima das abas.</p>
 """))
 # ------------------------------------------------------------------ p6
 P.append(sec("s6", "Arquivos de pontos", f"""
@@ -138,6 +139,7 @@ P.append(sec("s8", "Agrupar e filtrar", f"""
 {box("A posição dos táxons na lista pode mudar quando você filtra os dados. As cores automáticas seguem essa posição, mas escolhas manuais acompanham o nome.")}
 <h2>Confira o que cada nome significa</h2>
 <p>Para o programa, <i>Thayeria tapajonica</i>, <i>T. tapajonica</i> e outra grafia são nomes diferentes. Padronize a identificação na base quando quiser reuni-los.</p>
+<p>O sublinhado é lido como espaço: <i>Gobio_gobio</i> é o mesmo que <i>Gobio gobio</i>. Abreviações como sp, cf. e aff. aparecem como estão no arquivo e podem ser editadas no texto da legenda.</p>
 <h2>Um arquivo com diferentes espécies</h2>
 <p>Abra o CSV, confira em Columns o campo de espécie, selecione <b>species</b> em Group by e examine a legenda e a tabela. Se todas as linhas ficarem em um único grupo inesperado, revise a coluna escolhida antes de mudar cores e símbolos.</p>
 """))
@@ -162,6 +164,7 @@ P.append(sec("s10", "Localidades-tipo e nomes", f"""
 <p>A estrela é um recurso gráfico para destacar localidades associadas aos tipos. O reconhecimento automático considera status como <b>holótipo, lectótipo, neótipo e síntipo</b>, em português ou inglês. Parátipos e paralectótipos não recebem estrela automaticamente.</p>
 <p>O status pode estar em campos como <b>type</b>, <b>type status</b>, <b>typeStatus</b>, <b>type_category</b>, <b>status</b> ou <b>tipo</b>. Confira em Columns qual campo foi utilizado.</p>
 <p>Em <b>Type locality</b>, altere o texto da legenda e o tamanho relativo da estrela. A estrela entra na legenda sempre que houver uma no mapa. Com um único táxon, escolha <b>Legend → Show: always</b> para a legenda aparecer. Em <b>Point names</b>, escolha mostrar nomes de todos os pontos, somente dos destacados ou de nenhum.</p>
+<p>Em escalas pequenas, um ponto pode ficar escondido sob a estrela de uma localidade-tipo próxima. O Mapará avisa quando isso acontece. Para ver os dois, marque <b>Draw points over the stars</b>: o símbolo do táxon é desenhado sobre a estrela, sem deslocar nenhum ponto.</p>
 <h2>Símbolo e status de tipo são distintos</h2>
 <p>Na tabela, a coluna <b>Type locality</b> permite marcar ou desmarcar a estrela. Essa edição não transforma um exemplar em tipo nem altera o status de tipo original. O CSV exportado conserva o status e a escolha da estrela em colunas separadas.</p>
 <p>Ao reimportar um CSV exportado pelo Mapará, a coluna da estrela preserva a escolha gráfica.</p>
@@ -177,6 +180,7 @@ P.append(sec("s11", "Conferir a tabela de pontos", f"""
 <tr><td>Search / filtro de táxon</td><td>Ajuda a localizar registros na tabela.</td></tr>
 <tr><td>Reset edits</td><td>Descarta as edições da tabela e retorna às informações lidas dos arquivos.</td></tr>
 <tr><td>Save a copy: CSV / KML</td><td>Baixa uma cópia dos pontos usados, sem sobrescrever o arquivo original.</td></tr></table>
+<p>O CSV exportado leva também todas as colunas do arquivo original, como instituição, número de catálogo e coletor, com o sufixo (original) no nome.</p>
 <h2>Interpretar Check</h2>
 <p>Os avisos podem envolver nomes parecidos, gênero ou espécie ausentes, posições repetidas, coordenadas 0,0 ou pontos no mar. Eles não bloqueiam o uso dos registros. Coordenadas iguais podem ser legítimas para vários lotes de uma mesma localidade. Um ponto costeiro também pode ser sinalizado por limitações da base cartográfica.</p>
 <p>O total incluído não deve ser confundido com o total visível: filtros e limites da moldura podem deixar pontos fora da figura. O registro da exportação discrimina essas situações.</p>
@@ -258,7 +262,7 @@ P.append(sec("s16", "Costa e divisões políticas", f"""
 # ------------------------------------------------------------------ p17
 P.append(sec("s17", "Destacar bacias", f"""
 {fig(15, 28, "Exemplo de bacia destacada e mostrada no mapa de localização.", "side")}
-<p><b>Basin emphasis</b> usa o HydroBASINS para selecionar unidades que contêm os registros. Você pode escurecer a área externa, desenhar o contorno ou usar ambas as opções.</p>
+<p><b>Basin emphasis</b> usa o HydroBASINS para selecionar unidades que contêm os registros. Você pode escurecer a área externa, desenhar o contorno ou usar ambas as opções. O escurecimento cobre só a terra fora das bacias. O mar mantém a cor normal.</p>
 <ol>
 <li>Selecione o tamanho ou nível de bacia disponível no controle.</li>
 <li>Ajuste <b>Darken outside the basin(s)</b> e <b>Outline the basin(s)</b>.</li>
@@ -266,14 +270,14 @@ P.append(sec("s17", "Destacar bacias", f"""
 </ol>
 <p>Os níveis 1–12 do HydroBASINS representam subdivisões hierárquicas: números maiores correspondem a subdivisões mais detalhadas. Não são classes de área com um tamanho universal.</p>
 <p>Registros em unidades distintas podem destacar mais de uma bacia. Confira a seleção, principalmente perto de divisores de drenagem, e compare níveis se a unidade escolhida não corresponde à sua pergunta.</p>
-<p class="after">Se a camada não estiver disponível, use o download de HydroBASINS em Data folder. A ausência de destaque pode ser causada por dados faltantes ou pela relação entre os pontos e as unidades selecionadas. Leia os avisos.</p>
+<p class="after">Se a camada não estiver disponível, use o download de HydroBASINS na aba 4 · Data. A ausência de destaque pode ser causada por dados faltantes ou pela relação entre os pontos e as unidades selecionadas. Leia os avisos.</p>
 """))
 # ------------------------------------------------------------------ p18
 P.append(sec("s18", "Dados e espaço em disco", f"""
-{fig(16, 30, "Data folder: camadas disponíveis e espaço utilizado.", "side")}
-<p><b>Data folder</b> informa quais dados hidrográficos foram encontrados. Escolha a região adequada e use os botões de download quando uma camada estiver ausente.</p>
+{fig(16, 30, "Aba 4 · Data: camadas disponíveis e espaço utilizado.", "side")}
+<p>A aba <b>4 · Data</b> informa quais dados hidrográficos foram encontrados. Escolha a região adequada e use os botões de download quando uma camada estiver ausente.</p>
 <p>Avisos e botões também podem aparecer junto à opção de rios, bacias ou lagos. O tamanho indicado ajuda a planejar o download. Aguarde sua conclusão e a preparação dos dados antes de avaliar a camada.</p>
-<p>Downloads interrompidos podem ser retomados pelo botão. Se o aviso indicar arquivo inválido ou falha de leitura, siga a orientação apresentada. Nem todo problema pode ser resolvido automaticamente.</p>
+<p>Downloads interrompidos podem ser retomados pelo botão. Se a instalação de um download falhar, o arquivo baixado fica na pasta de dados. Use o botão <b>Install</b> dessa aba para instalá-lo sem baixar de novo. Se o aviso indicar arquivo inválido ou falha de leitura, siga a orientação apresentada. Nem todo problema pode ser resolvido automaticamente.</p>
 <p><b>Space used by Mapará</b> mostra o espaço ocupado por categoria. Leia o efeito indicado antes de usar <b>Remove</b>: a camada poderá precisar ser baixada novamente.</p>
 <h2>O que o Mapará conserva</h2>
 <ul>
@@ -302,7 +306,7 @@ P.append(sec("s20", "Legenda, localização e escala", f"""
 </div>
 <ul>
 <li><b>Legend:</b> mostrar sempre, apenas quando houver mais de um táxon ou nunca. Ajuste canto, título, tamanho e formato dos nomes. Confira o itálico dos nomes científicos.</li>
-<li><b>Locator map:</b> mostra a área do mapa em uma visão mais ampla. Ajuste canto, tamanho e, quando disponível, coloração da bacia. Na versão de referência, esse recurso é voltado à América do Sul.</li>
+<li><b>Locator map:</b> mostra a área do mapa em uma visão mais ampla. Ajuste canto, tamanho e, quando disponível, coloração da bacia. Em <b>Region</b>, escolha a área do mapa de localização. <b>Auto</b> usa o continente do mapa e amplia a área quando o mapa fica entre dois continentes. Perto da divisa entre continentes a escolha é aproximada: confira e, se precisar, escolha a região no menu.</li>
 <li><b>Scale bar and north arrow:</b> controla escala e norte. Escolha a seta do Mapará, em forma de cauda de peixe, ou a seta clássica.</li>
 </ul>
 <p>A posição <b>auto</b> procura cantos com menor conflito com os pontos. Não garante espaço inteiramente livre: revise também rios, rótulos, bacias e a composição geral.</p>
@@ -312,7 +316,7 @@ P.append(sec("s20", "Legenda, localização e escala", f"""
 P.append(sec("s21", "Pré-visualização e avisos", f"""
 {fig(20, 38, "Preview: Live preview, Redraw now, Zoom e Fit.", "wide")}
 <ul>
-<li><b>Live preview</b> redesenha após mudanças. Desligue-o para fazer vários ajustes antes de clicar em <b>Redraw now</b>.</li>
+<li><b>Live preview</b> redesenha após mudanças. Desligue-o para fazer vários ajustes antes de clicar em <b>Redraw now</b>. Se o seu computador for lento, deixe-o desligado: o mapa só é redesenhado quando você pedir.</li>
 <li><b>Zoom</b> amplia a visualização na janela e <b>Fit</b> ajusta sua largura. Essas ações não substituem a escolha do tamanho de exportação.</li>
 <li>A prévia é calculada em resolução menor que a exportação. Use-a para composição e conferência, mas examine também o arquivo final.</li>
 </ul>
@@ -330,7 +334,7 @@ P.append(sec("s22", "Exportar: tamanho e formato", f"""
 <tr><td>PDF / SVG</td><td>Mantêm elementos como textos, símbolos e linhas em forma vetorial. O fundo de relevo continua rasterizado.</td></tr></table>
 <p>Escolha a <b>largura final</b> conforme o destino: 8, 12 ou 17 cm são opções prontas, não padrões universais de todas as revistas. Há também largura personalizada. Confira a figura no tamanho em que será publicada.</p>
 <p><b>600 dpi</b> é um ponto de partida para mapas com relevo. Siga a exigência da revista. Mais DPI aumenta o número de pixels, mas não cria informação geográfica ausente nos dados. Para figuras só com linhas, 1200 dpi é uma opção. A qualidade máxima e 2400 dpi, disponíveis nos ajustes avançados, podem aumentar muito o tempo e a memória necessários.</p>
-<p><b>PDF</b> e <b>SVG</b> mantêm textos, símbolos e linhas como vetores, o que preserva sua nitidez em qualquer ampliação. O fundo de relevo continua raster e não ganha resolução por estar em PDF. Se a revista exige especificamente um arquivo raster (TIFF ou PNG) com certa resolução, o PDF não atende essa exigência.</p>
+<p><b>PDF</b> e <b>SVG</b> mantêm textos, símbolos e linhas como vetores, o que preserva sua nitidez em qualquer ampliação. O fundo de relevo continua raster e não ganha resolução por estar em PDF. Se a revista exige especificamente um arquivo raster (TIFF ou PNG) com certa resolução, o PDF não atende essa exigência. No SVG, cada parte do mapa (relevo, rios, lagos, limites, pontos de cada táxon, legenda) forma um grupo com nome, o que facilita a edição no Illustrator ou no Inkscape. No PDF e no SVG os textos continuam editáveis.</p>
 {box("<b>Aviso de memória.</b> Antes de criar um PNG ou TIFF, o Mapará estima a memória que a exportação vai usar. Se for demais para o computador, avisa e sugere uma resolução ou largura menores, ou PDF. Só segue se você marcar <i>Create it anyway</i>.")}
 """))
 # ------------------------------------------------------------------ p23
@@ -498,7 +502,7 @@ P.append(sec("s31", "Referências e documentação", """
 
 # ------------------------------------------------------------------ agradecimentos
 P.append(sec("s32", "Agradecimentos", """
-<p>O Mapará deve muito a quem se dispôs a testá-lo quando ainda estava em construção. Agradeço a Sara Mortara, Gilberto N. Salvador, Fábio Hepp, Igor Souto-Santos, Gilson Iack Ximenes e Sofia Maia, que usaram versões anteriores, apontaram falhas e dificuldades e ajudaram a melhorar as versões seguintes. As observações de cada um também tornaram este manual mais claro.</p>
+<p>O Mapará deve muito a quem se dispôs a testá-lo quando ainda estava em construção. Agradeço a Sara Mortara, Gilberto N. Salvador, Fábio Hepp, Igor Souto-Santos, Gilson Iack Ximenes, Sofia Maia, Bárbara Calegari, Daniela Marín Zúñiga, Fernando Cesar Paiva Dagosta e Lucas Medeiros, que testaram versões anteriores, fizeram sugestões importantes, apontaram falhas e dificuldades e ajudaram a melhorar as versões seguintes. As observações de cada um também tornaram este manual mais claro.</p>
 """))
 
 # ------------------------------------------------------------------ assemble

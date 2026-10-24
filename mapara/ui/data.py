@@ -16,6 +16,7 @@ from pathlib import Path
 import streamlit as st
 
 from mapara import engine as rm
+from mapara.points import taxon_words
 
 from .config import APP_DIR, MARKER_NAMES, PALETTES, UPLOAD_DIR
 from .texts import T
@@ -163,8 +164,9 @@ def build_records(tables):
             except (ValueError, TypeError, KeyError) as exc:
                 bad.append((where, str(exc)))
                 continue
-            genus = (r.get(m["genus"], "") if m["genus"] else "").strip()
-            sp = " ".join((r.get(m["species"], "") if m["species"] else "").split())
+            # underscores read as spaces ("Gobio_gobio"), nothing else changed
+            genus = taxon_words(r.get(m["genus"], "") if m["genus"] else "")
+            sp = taxon_words(r.get(m["species"], "") if m["species"] else "")
             if sp and sp_is == "full":
                 full = sp
                 parts = sp.split()
@@ -200,6 +202,22 @@ def build_records(tables):
         if star_bad:
             star_problems[p.name] = star_bad
     return recs, skipped, star_problems
+
+
+def original_rows(tables):
+    """Each record's row exactly as in its file ({record id: {column: text}}),
+    and the original columns in the order they first appear. Mapará's own
+    helper fields (names starting with "_") are left out; the KML placemark
+    name keeps its column name."""
+    rows_by_id, order = {}, []
+    for p, (cols, rows, kind) in tables.items():
+        for c in cols:
+            if not str(c).startswith("_") and c not in order:
+                order.append(c)
+        for i, r in enumerate(rows):
+            rows_by_id[f"{p.name}#{i}"] = {k: v for k, v in r.items()
+                                            if not str(k).startswith("_")}
+    return rows_by_id, order
 
 
 def points_table(recs):

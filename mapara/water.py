@@ -183,7 +183,7 @@ def load_rivers(path, extent, min_upland, cache_dir, tolerance=0.0):
                   "Data folder).")
         else:
             print("WARNING: the HydroRIVERS region(s) on this computer do not cover "
-                  "this map - download the region of the map under Data folder.")
+                  "this map - download the region of the map in 4 · Data.")
         return [], np.zeros(0)
     if len(shps) == 1:
         return _load_rivers_one(shps[0], extent, min_upland, cache_dir, tolerance)
@@ -263,7 +263,10 @@ def flat_water_mask(grid, min_km2=FLAT_WATER_MIN_KM2):
 
 def _straight(xy, step):
     """True for a run longer than two grid cells lying on one straight line
-    (within a tenth of a cell): no real river keeps one direction like that."""
+    (within a tenth of a cell). Over flat water the routing that made
+    HydroRIVERS has no slope to follow and draws such ruler-straight runs,
+    while channels traced over real terrain bend. Used only to count lines
+    for the notice; no line is changed."""
     d = xy[-1] - xy[0]
     length = math.hypot(d[0], d[1])
     if length < 2 * step:
@@ -453,7 +456,7 @@ def find_basins_file(path, level, box=None):
         if covering:
             return covering[0]
         print("WARNING: the HydroBASINS region(s) on this computer do not cover "
-              "the points - download the region of the map under Data folder.")
+              "the points - download the region of the map in 4 · Data.")
         return None
     zips = [p] if p.suffix.lower() == ".zip" else sorted(
         f for f in data_files(root) if f.suffix.lower() == ".zip"

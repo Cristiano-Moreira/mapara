@@ -1,4 +1,4 @@
-"""HydroSHEDS status and downloads (inside 2 · Map → Data folder).
+"""HydroSHEDS status and downloads (in the 4 · Data tab).
 
 Downloads run in the background (mapara.hydrosheds.start), so using the app
 cannot interrupt them; a small part of the panel refreshes itself every second
@@ -93,8 +93,14 @@ def _finished_jobs(keys=HYDRO):
                 what=hs.PRODUCTS.get(product, {}).get("name", NAMES[product])))
             hs.forget(product)
         elif job.stage == "failed":
-            st.error(T["hs_nospace"].format(err=job.error) if job.no_space
-                     else T["hs_failed"].format(err=job.error))
+            if job.no_space:
+                st.error(T["hs_nospace"].format(err=job.error))
+            elif job.blocked_part:
+                st.error(T["hs_blocked_part"].format(err=job.error))
+            elif job.blocked:
+                st.error(T["hs_blocked"].format(f=job.blocked, err=job.error))
+            else:
+                st.error(T["hs_failed"].format(err=job.error))
             hs.forget(product)
 
 
@@ -117,6 +123,15 @@ def missing_here(product, label):
     job = hs.JOBS.get(product)
     if job and job.active:
         _progress((product,))
+        return True
+    zips = [z for z in hs.local_zips(folder) if z[0] == product
+            and (not info["regional"] or z[1] in (None, region))]
+    if zips:                       # downloaded before: install, no new download
+        zp, zr, zpath = zips[0]
+        st.warning(T["inline_zip"].format(what=label, f=zpath.name))
+        st.button(T["hs_zip_install"].format(f=zpath.name),
+                  key=f"zip_inline_{product}", width="stretch",
+                  on_click=_start, args=(product, zr or region, folder, zpath))
         return True
     size = _size(product, region, hs.base_url())
     st.warning(T["inline_missing"].format(what=label))
@@ -264,7 +279,8 @@ def space_panel():
         # one line for name and size, the explanation small, the button below
         # (side-by-side columns are too narrow in the sidebar)
         st.markdown(f"{T['space_items'][key]} · **{_mb(size + ext)}**", unsafe_allow_html=True)
-        extra = f" {T['space_yours'].format(size=_mb(ext))}" if ext else ""
+        # files of the user's own, when they amount to something worth saying
+        extra = f" {T['space_yours'].format(size=_mb(ext))}" if ext >= 0.5e6 else ""
         st.caption(T["space_after"][key] + extra)
         if size > 0:
             with st.popover(T["space_remove"], width="stretch"):

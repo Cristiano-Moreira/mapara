@@ -20,10 +20,12 @@ from pathlib import Path
 import streamlit as st
 
 from mapara import engine as rm
+from mapara.layout import LOCATOR_REGIONS
 
 from .config import UPLOAD_DIR, WIDGETS
 from .data import EDIT_COLS
 from .state import REMEMBER_PREFIXES
+from .texts import T
 
 FORMAT = 1
 EXTRA_KEYS = ("show_genera", "show_species", "prev_files", "auto_extent", "ext_w",
@@ -125,6 +127,7 @@ def _schema():
         "country_style": _one_of(*styles), "state_style": _one_of(*styles),
         "grid_style": _one_of(*styles),
         "furniture": _one_of(*CORNER_OPTS), "inset_pos": _one_of(*CORNER_OPTS),
+        "inset_region": _one_of("auto", *LOCATOR_REGIONS),
         "legend_pos": _one_of(*CORNER_OPTS),
         "grid_format": _one_of("dm", "deg"),
         "font": _one_of("Arial", "Helvetica", "Times New Roman"),
@@ -360,6 +363,57 @@ def apply_project(state, settings, edits, meta):
     state["pending_edits"] = edits          # applied when the table is rebuilt
 
 
+def legacy_merges(settings, names, edits, upload_dir, version):
+    """For a project saved before 0.19.14: names that differ only by
+    underscores ("Gobio_gobio", "Gobio gobio") were separate taxa then and are
+    one now. Finds them in the project's own files, whatever the settings say,
+    and, when the project showed only some species, marks the records of the
+    merged name that were not shown as not included (in `edits`), so the map
+    keeps exactly the records it had. Returns ([(old names, new name)],
+    number of records marked)."""
+    from mapara.points import taxon_words
+    from .data import file_id
+    from .state import older_than
+    if not older_than(version):
+        return [], 0
+    shown = [x for x in (settings.get("show_species") or []) if isinstance(x, str)]
+    shown_new = {taxon_words(x) for x in shown}
+    groups, marked = {}, 0
+    for n in names:
+        p = Path(upload_dir) / n
+        try:
+            cols, rows, kind = rm.read_table(str(p))
+        except Exception:  # noqa: BLE001 - the app reports unreadable files
+            continue
+        fid = file_id(n, cols)
+        guess = rm.guess_columns(cols, rows, kind)
+
+        def col(role):
+            v = settings.get(f"map::{fid}::{role}", guess.get(role))
+            return v if v in cols else None
+        gcol, scol = col("genus"), col("species")
+        sp_is = settings.get(f"map::{fid}::species_is")
+        if sp_is is None and scol:      # 0.19.13's guess: words split by spaces
+            vals = [r.get(scol, "") for r in rows[:200] if r.get(scol, "")]
+            two = sum(len(v.split()) >= 2 and v[0].isupper() for v in vals)
+            sp_is = "full" if vals and two / len(vals) >= 0.6 else "epithet"
+        for i, r in enumerate(rows):
+            genus = (r.get(gcol, "") if gcol else "").strip()
+            sp = " ".join((r.get(scol, "") if scol else "").split())
+            old = sp if (sp and sp_is == "full") else " ".join(x for x in (genus, sp) if x)
+            if not old:
+                continue
+            new = taxon_words(old)
+            groups.setdefault(new, set()).add(old)
+            rid = f"{n}#{i}"
+            if shown and old not in shown and new in shown_new and rid in edits:
+                if edits[rid][0]:
+                    edits[rid] = [False] + list(edits[rid][1:])
+                    marked += 1
+    merged = [(sorted(olds), new) for new, olds in groups.items() if len(olds) > 1]
+    return merged, marked
+
+
 def open_project():
     """Callback of the 'Open project' uploader: restore files and settings."""
     s = st.session_state
@@ -371,6 +425,10 @@ def open_project():
     except Exception as exc:  # noqa: BLE001 - shown to the user; nothing written
         s["style_msg"] = f"Could not open the project: {exc}"
         return
+    from .state import migrate_names
+    merged, marked = legacy_merges(settings, names, edits, UPLOAD_DIR,
+                                   meta.get("mapara", "0"))
+    settings, clashes = migrate_names(settings, meta.get("mapara", "0"))
     apply_project(s, settings, edits, meta)
     s["upload_key"] = f"uploads_{int(time.time() * 1000)}"   # empty upload box
     for k in ("points_sig", "points_df", "export", "preview_sig"):
@@ -380,6 +438,12 @@ def open_project():
     s["proj_key"] = f"proj_up_{int(time.time() * 1000)}"   # empty uploader next time
     s["style_msg"] = (f"Opened the project saved on {meta.get('saved', '?')} "
                       f"with Mapará {meta.get('mapara', '?')}.")
+    pairs = [" and ".join(olds) for olds, _ in merged] or \
+        [f"{a} and {b}" for a, b in clashes]
+    if pairs:
+        s["style_msg"] += " " + T["names_merged"].format(names="; ".join(pairs))
+    if marked:
+        s["style_msg"] += " " + T["names_merged_kept"].format(n=marked)
 
 
 def dem_problem():

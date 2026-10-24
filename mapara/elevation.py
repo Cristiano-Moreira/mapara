@@ -31,7 +31,8 @@ def _save_tile(path, arr):
     out = np.where(np.isnan(arr), -32768, np.round(arr)).astype("int16")
     tmp = path.with_suffix(".tmp.npy")
     np.save(tmp, out)
-    tmp.replace(path)
+    from .storage import replace_path
+    replace_path(tmp, path, wait=15)
 
 
 def _load_tile(path):

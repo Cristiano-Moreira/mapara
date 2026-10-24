@@ -109,5 +109,5 @@ P.append(sec("s31", "References and documentation", """
 <p>To keep your work reproducible, archive together the .mapara project, the final figure, its record (for example map_png_record.txt), the Mapará version and your own elevation files. Document any edit made afterwards in another program.</p>
 """))
 P.append(sec("s32", "Acknowledgements", """
-<p>Mapará owes a great deal to the people who were willing to test it while it was still being built. I thank Sara Mortara, Gilberto N. Salvador, Fábio Hepp, Igor Souto-Santos, Gilson Iack Ximenes and Sofia Maia, who used earlier versions, pointed out faults and difficulties and helped improve the later versions. Each one's comments also made this manual clearer.</p>
+<p>Mapará owes a great deal to the people who were willing to test it while it was still being built. I thank Sara Mortara, Gilberto N. Salvador, Fábio Hepp, Igor Souto-Santos, Gilson Iack Ximenes, Sofia Maia, Bárbara Calegari, Daniela Marín Zúñiga, Fernando Cesar Paiva Dagosta and Lucas Medeiros, who tested earlier versions, made important suggestions, pointed out faults and difficulties and helped improve the later versions. Each one's comments also made this manual clearer.</p>
 """))

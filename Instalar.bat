@@ -24,9 +24,11 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-%PY% -m pip install --upgrade pip
-REM 1) the exact versions Mapara is tested with, from ready-made packages only
-%PY% -m pip install --only-binary :all: -r requirements.txt
+%PY% -m pip install --no-warn-script-location --upgrade pip
+REM 1) the exact versions Mapara is tested with, from ready-made packages only.
+REM    --no-warn-script-location: Mapara runs everything through Python, so the
+REM    helper programs pip puts in a folder outside PATH are never needed.
+%PY% -m pip install --no-warn-script-location --only-binary :all: -r requirements.txt
 if errorlevel 1 goto fallback
 echo Installed the library versions Mapara is tested with.
 goto check
@@ -37,7 +39,7 @@ echo Installing compatible ones...
 echo.
 REM 2) otherwise compatible versions, also from ready-made packages only.
 REM    Versions already installed that fit are kept.
-%PY% -m pip install --only-binary :all: -r requirements-flexible.txt
+%PY% -m pip install --no-warn-script-location --only-binary :all: -r requirements-flexible.txt
 if errorlevel 1 (
   echo.
   echo The installation did NOT finish. See the messages above.

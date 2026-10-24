@@ -40,7 +40,7 @@ P.append(sec("s16", "Coast and political boundaries", f"""
 """))
 P.append(sec("s17", "Highlighting basins", f"""
 {fig(15, 28, "Example of a highlighted basin shown in the locator map.", "side")}
-<p><b>Basin emphasis</b> uses HydroBASINS to select the units that contain the records. You can darken the outside area, draw the outline or use both options.</p>
+<p><b>Basin emphasis</b> uses HydroBASINS to select the units that contain the records. You can darken the outside area, draw the outline or use both options. Only the land outside the basins is darkened. The sea keeps its normal colour.</p>
 <ol>
 <li>Select the basin size or level available in the control.</li>
 <li>Adjust <b>Darken outside the basin(s)</b> and <b>Outline the basin(s)</b>.</li>
@@ -48,13 +48,13 @@ P.append(sec("s17", "Highlighting basins", f"""
 </ol>
 <p>HydroBASINS levels 1–12 represent hierarchical subdivisions. Higher numbers correspond to more detailed subdivisions. They are not area classes with a universal size.</p>
 <p>Records in different units can highlight more than one basin. Check the selection, especially near drainage divides, and compare levels if the chosen unit does not match your question.</p>
-<p class="after">If the layer is not available, use the HydroBASINS download in Data folder. A missing highlight can be caused by missing data or by the relation between the points and the selected units. Read the notices.</p>
+<p class="after">If the layer is not available, use the HydroBASINS download in the 4 · Data tab. A missing highlight can be caused by missing data or by the relation between the points and the selected units. Read the notices.</p>
 """))
 P.append(sec("s18", "Data and disk space", f"""
-{fig(16, 30, "Data folder: available layers and space used.", "side")}
-<p><b>Data folder</b> reports which hydrographic data were found. Choose the right region and use the download buttons when a layer is missing.</p>
+{fig(16, 30, "The 4 · Data tab: available layers and space used.", "side")}
+<p>The <b>4 · Data</b> tab reports which hydrographic data were found. Choose the right region and use the download buttons when a layer is missing.</p>
 <p>Notices and buttons can also appear next to the rivers, basins or lakes option. The size shown helps plan the download. Wait for it to finish and for the data to be prepared before judging the layer.</p>
-<p>Interrupted downloads can be resumed with the button. If the notice reports an invalid file or a read failure, follow the guidance shown. Not every problem can be solved automatically.</p>
+<p>Interrupted downloads can be resumed with the button. If installing a download fails, the downloaded file stays in the data folder. Use the <b>Install</b> button of this tab to install it with no new download. If the notice reports an invalid file or a read failure, follow the guidance shown. Not every problem can be solved automatically.</p>
 <p><b>Space used by Mapará</b> shows the space occupied by category. Read the effect indicated before using <b>Remove</b>, because the layer may need to be downloaded again.</p>
 <h2>What Mapará keeps</h2>
 <ul>
@@ -81,7 +81,7 @@ P.append(sec("s20", "Legend, locator map and scale", f"""
 </div>
 <ul>
 <li><b>Legend:</b> show always, only when there is more than one taxon, or never. Adjust corner, title, size and name format. Check the italics of scientific names.</li>
-<li><b>Locator map:</b> shows the map area in a wider view. Adjust corner, size and, when available, basin colouring. In the reference version, this feature is aimed at South America.</li>
+<li><b>Locator map:</b> shows the map area in a wider view. Adjust corner, size and, when available, basin colouring. In <b>Region</b>, choose the area of the locator map. <b>Auto</b> uses the continent of the map and widens the area when the map lies between two continents. Near the border between continents the choice is approximate: check it and, if needed, choose the region in the menu.</li>
 <li><b>Scale bar and north arrow:</b> controls scale and north. Choose the Mapará arrow, shaped like a fish tail, or the classic arrow.</li>
 </ul>
 <p>The <b>auto</b> position looks for corners with the least conflict with the points. It does not guarantee entirely free space. Also review rivers, labels, basins and the overall composition.</p>
@@ -90,7 +90,7 @@ P.append(sec("s20", "Legend, locator map and scale", f"""
 P.append(sec("s21", "Preview and notices", f"""
 {fig(20, 38, "Preview: Live preview, Redraw now, Zoom and Fit.", "wide")}
 <ul>
-<li><b>Live preview</b> redraws after changes. Turn it off to make several adjustments before clicking <b>Redraw now</b>.</li>
+<li><b>Live preview</b> redraws after changes. Turn it off to make several adjustments before clicking <b>Redraw now</b>. If your computer is slow, leave it off: the map is redrawn only when you ask.</li>
 <li><b>Zoom</b> enlarges the view in the window and <b>Fit</b> adjusts its width. These actions do not replace the choice of export size.</li>
 <li>The preview is computed at a lower resolution than the export. Use it for composition and checking, but also examine the final file.</li>
 </ul>
@@ -107,7 +107,7 @@ P.append(sec("s22", "Exporting: size and format", f"""
 <tr><td>PDF / SVG</td><td>Keep elements such as text, symbols and lines in vector form. The relief background remains rasterised.</td></tr></table>
 <p>Choose the <b>final width</b> according to the destination. 8, 12 or 17 cm are preset options, not universal standards of all journals. There is also a custom width. Check the figure at the size at which it will be published.</p>
 <p><b>600 dpi</b> is a starting point for maps with relief. Follow the journal's requirement. More DPI increases the number of pixels but does not create geographic information that is absent from the data. For figures with lines only, 1200 dpi is an option. Maximum quality and 2400 dpi, available in the advanced settings, can greatly increase the time and memory needed.</p>
-<p><b>PDF</b> and <b>SVG</b> keep text, symbols and lines as vectors, which preserves their sharpness at any magnification. The relief background remains raster and does not gain resolution by being in a PDF. If a journal specifically requires a raster file (TIFF or PNG) at a given resolution, a PDF does not meet that requirement.</p>
+<p><b>PDF</b> and <b>SVG</b> keep text, symbols and lines as vectors, which preserves their sharpness at any magnification. The relief background remains raster and does not gain resolution by being in a PDF. If a journal specifically requires a raster file (TIFF or PNG) at a given resolution, a PDF does not meet that requirement. In the SVG, each part of the map (relief, rivers, lakes, boundaries, the points of each taxon, legend) forms a named group, which makes editing in Illustrator or Inkscape easier. In the PDF and the SVG the text remains editable.</p>
 {box("<b>Memory notice.</b> Before creating a PNG or TIFF, Mapará estimates the memory the export will use. If it is too much for the computer, it warns you and suggests a lower resolution or width, or PDF. It only proceeds if you tick <i>Create it anyway</i>.")}
 """))
 P.append(sec("s23", "Creating, checking and archiving", f"""

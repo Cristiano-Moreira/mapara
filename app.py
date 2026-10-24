@@ -36,8 +36,8 @@ points.project_row(model)
 model.points_df = data.points_table(model.records)
 data.derive(model)
 
-tab_pts, tab_map, tab_lay = st.sidebar.tabs(
-    [T["tab_points"], T["tab_map"], T["tab_layout"]])
+tab_pts, tab_map, tab_lay, tab_data = st.sidebar.tabs(
+    [T["tab_points"], T["tab_map"], T["tab_layout"], T["tab_data"]])
 with tab_pts:
     points.files_section(model)
     points.grouping_section(model)
@@ -52,6 +52,8 @@ with tab_map:
     map_layout.map_tab(model)
 with tab_lay:
     map_layout.layout_tab()
+with tab_data:
+    map_layout.data_tab(model)
 
 if save_clicked:
     main_area.save_style(new_name, model)

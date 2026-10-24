@@ -263,10 +263,12 @@ def polygon_patch(geoms, **kw):
     import shapely
     from matplotlib.path import Path as MPath
     from matplotlib.patches import PathPatch
+    from shapely.geometry.polygon import orient
     verts, codes = [], []
     for poly in shapely.get_parts(geoms):
         if poly.geom_type != "Polygon" or poly.is_empty:
             continue
+        poly = orient(poly, 1.0)        # holes wind the other way: they stay empty
         for ring in [poly.exterior, *poly.interiors]:
             xy = np.asarray(ring.coords)
             verts.append(xy)

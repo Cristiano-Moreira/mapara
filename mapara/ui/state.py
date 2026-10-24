@@ -25,7 +25,8 @@ def last_session_file():
     never start with settings left by another."""
     return Path(os.environ.get("MAPARA_SESSION_FILE") or LAST_SESSION)
 # interface-only settings stored in styles under "_ui"
-UI_ONLY = ("legend", "legend_pos", "show_inset", "inset_pos", "width_preset",
+UI_ONLY = ("legend", "legend_pos", "show_inset", "inset_pos", "inset_region",
+           "points_over_stars", "width_preset",
            "group_mode", "legend_fmt", "two_level", "rl_prefix", "rl_size",
            "rl_color", "rl_italic", "rl_spacing", "rl_word_spacing", "coast_source", "point_palette", "north_style",
            "water_mode", "water_permanence", "relief", "land_color",
@@ -35,6 +36,64 @@ REMEMBER_PREFIXES = ("color::", "marker::", "size::", "label::", "lbldef::",
                      "gcolor::", "tlmarker::", "rl_text::", "rl_def::", "rl_pos::",
                      "rl_side::")
 REMEMBER_KEYS = {"recent_colours"}
+# keys that carry a taxon name after "::" (appearance and legend of a taxon)
+TAXON_NAME_PREFIXES = ("color::", "marker::", "size::", "gcolor::", "tlmarker::",
+                       "label::", "lbldef::")
+UNDERSCORE_VERSION = "0.19.14"       # from here on, "Gobio_gobio" reads "Gobio gobio"
+
+
+def older_than(version, than=UNDERSCORE_VERSION):
+    import re
+    def key(v):
+        return tuple(int(x) for x in re.findall(r"\d+", str(v or "0"))[:3])
+    return key(version) < key(than)
+
+
+def migrate_names(d, version):
+    """Settings saved before 0.19.14 (a project, the last session) name taxa
+    as they were written, e.g. "Gobio_gobio". Since 0.19.14 that taxon is
+    "Gobio gobio", so the same settings are also given under the new name:
+    colour, symbol, size, legend text and the species/genus filters. Old keys
+    are kept as well (a file label with underscores, used when grouping by
+    file, keeps its own settings). A setting already present under the new
+    name is never overwritten: those pairs are returned, to be reported.
+    Column choices that read a species column as epithets with no genus
+    column are dropped, so the column is guessed afresh. Returns (settings,
+    [(old name, new name), ...] that met an existing name)."""
+    from mapara.points import taxon_words
+    if not older_than(version):
+        return d, []
+    out, clashes = dict(d), []
+    for k, v in d.items():
+        if not (isinstance(k, str) and k.startswith(TAXON_NAME_PREFIXES)):
+            continue
+        pre, name = k.split("::", 1)
+        new = taxon_words(name)
+        if new == name:
+            continue
+        nk = f"{pre}::{new}"
+        if pre in ("lbldef", "label") and v == name:
+            v = new                  # the automatic legend text follows the name
+        if nk in out:                # already there (or from another old name)
+            if pre == "color" and (name, new) not in clashes:
+                clashes.append((name, new))
+            continue
+        out[nk] = v
+    for lk in ("show_species", "show_genera"):
+        if isinstance(out.get(lk), list):
+            seen = []
+            for x in out[lk]:
+                y = taxon_words(x) if isinstance(x, str) else x
+                if y not in seen:
+                    seen.append(y)
+            out[lk] = seen
+    for k in [k for k in out if isinstance(k, str) and k.startswith("map::")
+              and k.endswith("::species_is")]:
+        fid = k[len("map::"):-len("::species_is")]
+        if out[k] == "epithet" and out.get(f"map::{fid}::genus") in (None, "", "—"):
+            del out[k]               # was read as epithets without a genus: guess again
+    return out, clashes
+
 # The app reopens with your appearance settings, but never with the previous
 # points or map area: those must be chosen again each time.
 NOT_RESTORED = {"auto_extent", "ext_w", "ext_e", "ext_s", "ext_n"}
@@ -64,6 +123,7 @@ def restore_and_defaults():
                         last["water_mode"] = "openwater"
                     elif last.get("lakes_mode") in ("naturalearth", "hydrolakes"):
                         last["water_mode"] = last["lakes_mode"]
+                last, _ = migrate_names(last, last.get("_version", "0"))
                 for k, v in last.items():
                     if (old and k.startswith(looks)) or k.startswith("map::"):
                         continue          # column choices are guessed afresh
@@ -178,9 +238,14 @@ def style_to_state(d):
         out["lake_min_area"] = nearest(LAKE_STEPS, d["lake_min_area"])
     if "basins" in d:
         out["show_basin"] = bool(d["basins"]) and d.get("inset", "none") != "none"
-    for name, sty in ((d.get("_ui") or {}).get("taxa") or {}).items():
+    from mapara.points import taxon_words
+    taxa = (d.get("_ui") or {}).get("taxa") or {}
+    for name, sty in taxa.items():
         for k, v in sty.items():
             out[f"{k}::{name}"] = float(v) if k == "size" else v
+            new = taxon_words(name)          # styles saved before 0.19.14
+            if new != name and new not in taxa:
+                out[f"{k}::{new}"] = float(v) if k == "size" else v
     if d.get("country_width") is None and d.get("border_width") is not None:
         out["country_width"] = float(d["border_width"])
         out["state_width"] = round(float(d["border_width"]) * 0.6, 2)
