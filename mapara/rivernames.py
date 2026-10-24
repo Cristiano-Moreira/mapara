@@ -207,7 +207,9 @@ def rivers_in(extent, data_dir, cache_dir, use_osm=True):
             if km > 0:
                 out.append(dict(r, key=k, km=km))
         return sorted(out, key=lambda r: -r["km"])
-    stamp = str(osm_file_for(extent, cache_dir)) if use_osm else ""
+    from .geo import file_id
+    osm = osm_file_for(extent, cache_dir) if use_osm else None
+    stamp = file_id(osm) if osm else ""          # None: no names kept yet
     return memo("rivernames", (tuple(round(v, 3) for v in extent), str(data_dir),
                                str(cache_dir), use_osm, stamp), 4, build)
 

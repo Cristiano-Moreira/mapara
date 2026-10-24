@@ -457,6 +457,10 @@ T = dict(
     stale="Settings changed since this preview - click 'Redraw now'.",
     drawing="Drawing the map…", failed="The map could not be drawn - see Details.",
     details="Details",
+    diag_title="Diagnostic",
+    diag_help=("Copy this text (icon at the top right) and send it with your report. "
+               "It lists versions, system and the last error. It never includes your "
+               "records, coordinates, taxon names or file names."),
     no_input=("Add KML/CSV files in the 1 · Points tab, or switch off automatic "
               "framing in 2 · Map → Area and type the map area."),
     all_excluded="All points are excluded - include some in the Points table.",

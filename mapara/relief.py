@@ -142,7 +142,7 @@ def relief_land(grid, preset, sea=None):
 
 def shaded_relief(grid, preset, exaggeration, gamma=1.0, sea=None):
     """sea: optional boolean array (True = sea) from real coastlines."""
-    key = (id(grid), grid.data.shape, grid.west, grid.north, preset,
+    key = (getattr(grid, "serial", id(grid)), grid.data.shape, grid.west, grid.north, preset,
            exaggeration, gamma, None if sea is None else int(sea.sum()))
     return memo("relief", key, 3,
                 lambda: _shaded_relief(grid, preset, exaggeration, gamma, sea))

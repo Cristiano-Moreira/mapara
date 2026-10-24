@@ -86,7 +86,8 @@ def _finished_jobs(keys=HYDRO):
             continue
         if job.stage == "done":
             from mapara.storage import forget_scan
-            forget_scan()
+            # layers read from the data or cache folders are read again
+            forget_scan(st.session_state.data_folder, CACHE)
             data_status.clear()
             st.session_state["data_ver"] = st.session_state.get("data_ver", 0) + 1
             st.success(T["hs_done"].format(

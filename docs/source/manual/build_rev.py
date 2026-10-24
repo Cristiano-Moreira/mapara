@@ -458,7 +458,7 @@ P.append(sec("s29", "Problemas comuns", """
 <tr><td>Projeto não abre</td><td>Leia a mensagem. Campos desconhecidos podem ser ignorados, mas formatos futuros não têm compatibilidade garantida. Use a versão que produziu o projeto quando necessário.</td></tr>
 <tr><td>Relevo desaparece ao abrir um projeto</td><td>Disponibilize o arquivo próprio correspondente. Um arquivo de mesmo nome, mas conteúdo diferente, pode não atender ao requisito do projeto.</td></tr>
 <tr><td>Pasta ocupa muito espaço</td><td>Consulte Space used by Mapará. Preserve os trabalhos antes de remover exports e confira quais camadas precisarão de novo download.</td></tr></table>
-<p>Ao pedir ajuda, informe versão do Mapará, sistema operacional, sequência de ações e texto de Details ou do erro. Compartilhe um exemplo mínimo de dados apenas quando puder divulgá-lo.</p>
+<p>Ao pedir ajuda, descreva a sequência de ações. Em Details, o quadro Diagnostic reúne versões, sistema e o último erro. Copie esse texto e envie junto com a descrição do problema. Ele nunca inclui registros, coordenadas, nomes de táxons ou nomes de arquivos. Compartilhe um exemplo mínimo de dados apenas quando puder divulgá-lo.</p>
 """))
 # ------------------------------------------------------------------ p30
 P.append(sec("s30", "Glossário e citação do Mapará", """

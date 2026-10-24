@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -14,7 +15,7 @@ from PIL import Image
 from mapara import engine as rm
 
 from .args import build_args, run
-from .config import (EXAMPLE_FILE, EXPORT_DIR, MANUAL_FILE, MANUAL_FILE_EN, PREVIEW_DPI,
+from .config import (APP_DIR, EXAMPLE_FILE, EXPORT_DIR, MANUAL_FILE, MANUAL_FILE_EN, PREVIEW_DPI,
                      STYLE_DIR, UPLOAD_DIR, WIDTH_PRESETS)
 from .data import EDIT_COLS, points_for_map, point_checks, reset_edits, set_taxon, to_kml
 from .state import TAXON_STYLE_PREFIXES, UI_ONLY, keep_valid
@@ -222,12 +223,16 @@ def record_path(out):
     return out.with_name(f"{out.stem}_{out.suffix.lstrip('.').lower()}_record.txt")
 
 
+def _dem_stamp(args):
+    """Own elevation files as they are now (path, size, date): a file replaced
+    at the same path redraws the preview and marks a created file as old."""
+    from mapara.geo import file_id
+    return json.dumps([file_id(f) for f in getattr(args, "dem", None) or []])
+
+
 def _sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for block in iter(lambda: fh.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
+    from mapara.geo import sha256_of
+    return sha256_of(path)
 
 
 class PublishError(OSError):
@@ -397,7 +402,8 @@ def preview_tab(model, pts, order, n_inc):
         args = build_args(model, pts, order, preview, prev_dpi)
         # data_ver changes when data files are downloaded, forcing a redraw
         sig = hashlib.md5((json.dumps(vars(args), sort_keys=True, default=str)
-                           + str(st.session_state.get("data_ver", 0))).encode()
+                           + str(st.session_state.get("data_ver", 0))
+                           + _dem_stamp(args)).encode()
                           ).hexdigest()
         if (live or redraw) and sig != st.session_state.get("preview_sig") \
                 or redraw:
@@ -443,6 +449,86 @@ def preview_tab(model, pts, order, n_inc):
             with st.expander(T["details"],
                              expanded=st.session_state.get("preview_ok") is False):
                 st.code(log, language=None)
+                st.markdown(f"**{T['diag_title']}**")
+                st.caption(T["diag_help"])
+                st.code(diagnostic_text(model, n_inc, order, log), language=None)
+
+
+def _private_words(model, order=()):
+    """Words that must never leave in a diagnostic: taxon names (as read, as
+    grouped and as written in the legend), point names and the names of the
+    point files and of their folders, each with its marker."""
+    s = st.session_state
+    out = [(g, "<taxon>") for g in order or ()]
+    out += [(v, "<taxon>") for k, v in s.items()
+            if isinstance(k, str) and k.startswith("label::") and isinstance(v, str)]
+    df = getattr(model, "points_df", None)
+    if df is not None and len(df):
+        for col, marker in (("Species", "<taxon>"), ("Genus", "<taxon>"),
+                            ("Epithet", "<taxon>"), ("FileLabel", "<taxon>"),
+                            ("Name", "<point name>"), ("File", "<points file>")):
+            if col in df:
+                out += [(v, marker) for v in df[col].astype(str).unique()]
+    for p in getattr(model, "paths", None) or []:
+        out += [(Path(p).name, "<points file>"), (Path(p).stem, "<points file>")]
+    return out
+
+
+def _data_line():
+    """Data layers installed and space, without paths."""
+    import shutil
+    from mapara import storage
+    s = st.session_state
+    folder = Path(s.get("data_folder") or APP_DIR).expanduser()
+    parts = []
+    try:
+        for kind, label in (("rivers", "HydroRIVERS"), ("lakes", "HydroLAKES")):
+            regions = sorted({i.get("region", "?") for _, i in storage.prepared(folder, kind)})
+            full = storage.find_data(folder, f"{label}*.shp")
+            if regions or full:
+                parts.append(f"{label} ({', '.join(regions + ['full file'] * bool(full))})")
+        levels = sorted({m.group(1) for f in storage.find_data(folder, "hybas*lev*.shp")
+                         for m in [re.search(r"lev(\d\d)", f.name.lower())] if m})
+        if levels:
+            parts.append(f"HydroBASINS levels {', '.join(levels)}")
+        cache = APP_DIR / ".relief_cache"
+        mb = sum(f.stat().st_size for f in cache.rglob("*") if f.is_file()) / 1e6 \
+            if cache.is_dir() else 0
+        parts.append(f"cache {mb:.0f} MB")
+        parts.append(f"free disk {shutil.disk_usage(folder if folder.exists() else APP_DIR).free / 1e9:.0f} GB")
+    except Exception as exc:  # noqa: BLE001 - the diagnostic itself never fails
+        parts.append(f"(not read: {type(exc).__name__})")
+    return " · ".join(parts) or "(none)"
+
+
+def _map_line(model, n_inc, order, log):
+    s = st.session_state
+    src = next((ln.split(":", 1)[1].strip() for ln in log.splitlines()
+                if ln.startswith("Elevation source:")), "none")
+    layers = [name for name, on in (
+        ("rivers", s.get("show_rivers")),
+        (str(s.get("water_mode")), s.get("water_mode") not in (None, "none")),
+        (f"borders {s.get('borders')}", s.get("borders") not in (None, "none")),
+        ("locator", s.get("show_inset")),
+        ("basins", s.get("basin_shade", 0) > 0 or s.get("basin_outline")),
+        ("grid lines", s.get("gridlines"))) if on]
+    n_files = len(getattr(model, "paths", None) or [])
+    return (f"{n_files} point file{'s' if n_files != 1 else ''}, {len(order)} "
+            f"tax{'a' if len(order) != 1 else 'on'}, {n_inc} points · relief {src}"
+            f" · {', '.join(layers) or 'no layers'} · {s.get('width_cm', 0):g} cm, "
+            f"{s.get('export_dpi', '?')} dpi, {str(s.get('export_fmt', '?')).upper()}")
+
+
+def diagnostic_text(model, n_inc, order, log):
+    """The Diagnostic box: versions, system, data, kind of map, last error.
+    Never records, coordinates, map area, taxon or point-file names."""
+    from mapara import diagnostic
+    s = st.session_state
+    ok = s.get("preview_ok")
+    drawing = ("ok" if ok else "failed" if ok is False else "not yet") + \
+        (f" ({s.get('preview_time', 0):.1f} s)" if ok is not None else "")
+    return diagnostic.build(_map_line(model, n_inc, order, log), _data_line(),
+                            drawing, s.get("last_error"), _private_words(model, order))
 
 
 def export_tab(model, pts, order):
@@ -500,7 +586,8 @@ def export_tab(model, pts, order):
     now_sig = hashlib.md5((json.dumps({**{k: v for k, v in vars(now).items()
                                           if k != "output"}, "format": fmt},
                                       sort_keys=True, default=str)
-                           + str(st.session_state.get("data_ver", 0))).encode()
+                           + str(st.session_state.get("data_ver", 0))
+                           + _dem_stamp(now)).encode()
                           ).hexdigest()
     # before creating: will it fit in this computer's memory? Estimated from
     # the current settings (area, points, margins), not from the last preview

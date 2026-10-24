@@ -2,6 +2,7 @@
 downloads, and Natural Earth layers (borders, coastline, land, lakes)."""
 from __future__ import annotations
 
+import itertools
 import math
 
 from pathlib import Path
@@ -16,6 +17,9 @@ GDAL_ENV = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
 
 
 # ------------------------------------------------------------------ grid
+_GRID_SERIAL = itertools.count(1)
+
+
 class Grid:
     """Regular lon/lat grid aligned to the map extent."""
 
@@ -25,6 +29,9 @@ class Grid:
         self.ncols = int(math.ceil((east - west) / res - 1e-6))
         self.nrows = int(math.ceil((north - south) / res - 1e-6))
         self.data = np.full((self.nrows, self.ncols), np.nan, dtype="float32")
+        # a number never reused (unlike id()), so layers cached from this
+        # grid are never handed to another grid built later
+        self.serial = next(_GRID_SERIAL)
 
     def paste(self, src, bounds_hint=None):
         """Read the part of an open raster that overlaps the grid, resampled."""
@@ -74,6 +81,98 @@ def memo(store, key, maxn, fn):
     while len(cache) > maxn:
         cache.pop(next(iter(cache)))
     return val
+
+
+def file_id(path):
+    """(resolved path, size, modification time in ns): changes whenever a file
+    is replaced in the usual ways, so cached layers keyed by it are not reused
+    for another file at the same path. A practical identity, not a content
+    check: places that must be sure (opening a project) hash the file."""
+    p = Path(path).expanduser()
+    try:
+        p = p.resolve()
+        st = p.stat()
+        return (str(p), st.st_size, st.st_mtime_ns)
+    except OSError:
+        return (str(p), None, None)
+
+
+def sha256_of(path):
+    """SHA-256 of a file's content, always read from disk."""
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def file_sha256(path):
+    """SHA-256 of a file, computed once per file version (file_id) and reused
+    between redraws instead of reading a large elevation file again."""
+    return memo("sha256", file_id(path), 32, lambda: sha256_of(path))
+
+
+def verified_sha256(path):
+    """(SHA-256 read from disk now, changed). When the content differs from
+    the hash remembered for the same file identity (a file replaced keeping
+    its size and date), everything cached from that file is dropped (the
+    relief grid and what was made from it) and the new hash is remembered,
+    so later checks and drawings agree with what was just verified."""
+    ident = file_id(path)
+    new = sha256_of(path)
+    old = _MEM.get("sha256", {}).get(ident)
+    # the remembered hash may already have left its (small) cache while a
+    # relief grid made from the file is still kept: the grids' own hashes
+    # are checked too, so a missing hash never passes for an up-to-date grid
+    changed = (old is not None and old != new) or _stale_grids(ident, new)
+    if changed:
+        forget(ident[0])
+    _MEM.setdefault("sha256", {})[ident] = new
+    return new, changed
+
+
+def _stale_grids(ident, sha):
+    """Is a relief grid kept in memory that was read from this file version
+    (same path, size and date) but holds another content than `sha`?"""
+    for key, grid in _MEM.get("dem", {}).items():
+        ids = key[3] if isinstance(key, tuple) and len(key) > 3 else ()
+        for n, i in enumerate(ids):
+            if i == ident:
+                files = getattr(grid, "files", None) or []
+                if n >= len(files) or files[n][1] != sha:
+                    return True
+    return False
+
+
+def _key_paths(key):
+    if isinstance(key, str):
+        yield key
+    elif isinstance(key, (tuple, list, frozenset)):
+        for k in key:
+            yield from _key_paths(k)
+
+
+def forget(folder):
+    """Drop every cached layer read from inside folder. Called whenever Mapará
+    installs, removes or prepares data there, so the next drawing reads the
+    files again even if a new file kept the old size and date."""
+    roots = {str(Path(folder).expanduser())}
+    try:
+        roots.add(str(Path(folder).expanduser().resolve()))
+    except OSError:
+        pass
+    roots = tuple(r.rstrip("/\\") for r in roots)
+
+    def inside(p):
+        return any(p == r or p.startswith(r + "/") or p.startswith(r + "\\")
+                   for r in roots)
+    n = 0
+    for store in _MEM.values():
+        for key in [k for k in store if any(inside(p) for p in _key_paths(k))]:
+            store.pop(key, None)
+            n += 1
+    return n
 
 class IncompleteDownload(RuntimeError):
     pass
@@ -236,7 +335,7 @@ def read_geoms(shp, bbox=None):
     def make():
         result = pyogrio.raw.read(str(shp), columns=[], bbox=bbox)
         return shapely.from_wkb(result[-2])
-    return memo("geoms", (str(shp), tuple(bbox) if bbox else None), 16, make)
+    return memo("geoms", (file_id(shp), tuple(bbox) if bbox else None), 16, make)
 
 
 def line_segments(geoms):

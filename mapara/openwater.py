@@ -102,8 +102,11 @@ def reduce_tile(tif, out, progress=None):
             a = src.read(1, window=Window(0, r0, w, nr))
             valid = a <= 100
             for t in PERMANENCE:
-                wet = ((a >= t) & valid).astype("float32")
-                share = wet.reshape(nr // k, k, w // k, k).mean(axis=(1, 3))
+                # the mask stays boolean (1 byte per pixel, not 4); the mean
+                # is taken in float32 as before, so the result is the same
+                wet = (a >= t) & valid
+                share = wet.reshape(nr // k, k, w // k, k).mean(axis=(1, 3),
+                                                                dtype="float32")
                 parts[t].append(np.round(share * 255).astype("uint8"))
             if progress:
                 progress(r0 + nr, h)
@@ -168,7 +171,7 @@ def mosaic(extent, cache_dir, permanence=50, target_res=None):
     # mean "not ready": the map is drawn without open water, never an error
     if not blocks or missing(extent, cache_dir):
         return None
-    from .geo import memo
+    from .geo import file_id, memo
     t = min(PERMANENCE, key=lambda p: abs(p - int(permanence)))
     w, e, s, n = extent
 
@@ -178,7 +181,7 @@ def mosaic(extent, cache_dir, permanence=50, target_res=None):
                     "north": float(z["north"]), "res": float(z["res"])}
     def blocks_iter():                       # one block in memory at a time
         for name, _ in blocks:
-            yield memo("owtile", (str(reduced_path(cache_dir, name)), t), 1,
+            yield memo("owtile", (file_id(reduced_path(cache_dir, name)), t), 1,
                        lambda p=reduced_path(cache_dir, name): load(p))
     first = next(blocks_iter())
     res = first["res"]

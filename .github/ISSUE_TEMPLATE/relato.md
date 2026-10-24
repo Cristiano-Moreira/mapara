@@ -1,26 +1,26 @@
 ---
-name: Relatar um problema
-about: Algo não funcionou como esperado no Mapará
-title: "[Problema] "
+name: Report a problem / Relatar um problema
+about: Something did not work as expected / Algo não funcionou como esperado
+title: "[Problem] "
 labels: bug
 ---
 
-**O que eu estava fazendo** (a tarefa e os passos, na ordem):
+<!-- English or Portuguese, as you prefer. / Em português ou inglês, como preferir. -->
+
+**What I was doing / O que eu estava fazendo** (the task and the steps, in order / a tarefa e os passos, na ordem):
 
 
-**O que eu esperava:**
+**What I expected / O que eu esperava:**
 
 
-**O que aconteceu:**
+**What happened / O que aconteceu:**
 
 
-**Mensagem de erro** (copie o texto completo da caixa *Details*, abaixo do mapa, se houver):
+**Diagnostic** (under the map, open *Details* and copy the *Diagnostic* box with its copy icon / abaixo do mapa, abra *Details* e copie o quadro *Diagnostic* com o ícone de copiar). It never includes your records, coordinates, taxon names or file names. / Ele nunca inclui registros, coordenadas, nomes de táxons ou nomes de arquivos.
 
 ```
 
 ```
 
-**Captura de tela** (arraste a imagem para esta caixa, se possível):
+**Screenshot / Captura de tela** (drag the image into this box, if possible / arraste a imagem para esta caixa, se possível):
 
-
-**Sistema:** Mac ou Windows · versão do Python · versão do Mapará (aparece no alto da barra lateral)

@@ -216,12 +216,8 @@ UNZIP_MARK = ".mapara_unzipped.json"     # the files Mapará itself unzipped, wi
 
 
 def _file_sha256(path):
-    import hashlib
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
+    from .geo import sha256_of
+    return sha256_of(path)
 
 
 def _only_ours(folder):
@@ -309,7 +305,7 @@ def install_zip(zip_path, product, region=None, cache_dir=None, progress=None):
         shutil.rmtree(partial, ignore_errors=True)    # our own temporary folder only
         raise
     from .storage import forget_scan
-    forget_scan()
+    forget_scan(target)
     hits = [target / h.relative_to(partial) for h in hits]
     if product in ("rivers", "lakes"):
         # keep one compact copy (what the maps read) and delete the rest;

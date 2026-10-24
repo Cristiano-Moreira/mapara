@@ -398,7 +398,8 @@ def _land(bbox):
     try:
         shp = rm.natural_earth("land10", str(APP_DIR / "natural_earth"))
         g = rm.read_geoms(shp, bbox)
-        return rm.memo("landunion", (str(shp), bbox), 2,
+        from mapara.geo import file_id
+        return rm.memo("landunion", (file_id(shp), bbox), 2,
                        lambda: shapely.union_all(g)) if len(g) else None
     except Exception:  # noqa: BLE001 - no internet etc.: skip the check
         return None

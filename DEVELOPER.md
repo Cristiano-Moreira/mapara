@@ -24,6 +24,11 @@ python3 -m pytest -q tests          # about 3 to 7 minutes, in random order
 
 The tests use the synthetic data in `tests/fixtures`. If a test runner limits
 time or memory, run the files one by one (`pytest tests/test_engine.py`, ...).
+On GitHub the same suite runs on macOS, Windows and Linux at every push
+(`.github/workflows/tests.yml`, Python 3.13, the exact versions of
+requirements.txt). The synthetic data are built there by make_fixtures.py and
+kept in the Actions cache.
+
 pytest-randomly shuffles the order on every run and prints its seed. To repeat a
 run, use `-p randomly --randomly-seed=<seed>`. Run the suite in random order
 before every release.
@@ -226,6 +231,68 @@ per taxon in `draw_points` ("points-<taxon>", "stars-<taxon>"), and
 `layout` names the locator ("locator-map") and the scale bar and north arrow
 ("scale-bar-and-north-arrow"). The signature is left unnamed on purpose.
 
+## Cached layers follow the files they were read from
+
+Since 0.19.18 every in-memory cache keyed by a file uses `geo.file_id(path)`
+(resolved path, size, modification time in ns), never the bare path: own
+elevation files (`build_dem`), prepared rivers and lakes, open-water blocks,
+shapefiles, the land union, OSM names. This catches files replaced in the
+usual ways. A replacement that keeps size and date escapes it, so whenever
+Mapará itself installs, prepares, tidies or removes data it calls
+`storage.forget_scan(*changed)`, which also drops (`geo.forget`) the cached
+layers read from those files or folders, and only those.
+
+The grid built from own elevation files carries `grid.files`, the name and
+SHA-256 of exactly the content it was read from (an error if a file changes
+while being read); the figure record takes the hashes from there, never from
+the files' current state. `geo.file_sha256` computes a file's hash once per
+`file_id`; `geo.sha256_of` always reads the file and is used where certainty
+matters (finding the elevation file a project needs, verifying installs, the
+exported figure). Grids have a never-reused `serial`, used by the shaded
+relief cache instead of `id(grid)`.
+
+Indexes kept on disk for full shapefiles (`water.river_index`,
+`water.lakes_index`, since 0.19.19) are named and checked by
+`water.source_identity`: the `file_id` of every part that matters (.shp,
+.shx, .dbf, .prj, .cpg). The identity is written inside the index last
+(`source.json`, or `<name>.source.json` next to a lakes index), and an index is
+used only if it matches. Indexes without identity (made before 0.19.19) are
+never used, also not when preparing the compact rivers copy, and are removed
+together with older indexes of the same file when a new one is made. Indexes
+of other files with the same name are kept.
+
+Opening a project hashes the elevation file afresh with
+`geo.verified_sha256`; if the content differs from the hash remembered for the
+same `file_id`, or from the hash a kept relief grid carries in `grid.files`
+(the remembered hash may have left its small cache while the grid stayed;
+`geo._stale_grids`, since 0.19.20), the layers cached from that file are dropped, the new hash is
+remembered and `data_ver` goes up, so the pending-file check, the relief and
+the preview all follow the file just verified.
+
+`render.render` draws on a shallow copy of the options (`scale_elements` and
+others only rebind attributes, never change lists or dicts in place), so the
+options passed in stay unchanged and can be drawn again with the same result.
+
+`render.hidden_points` checks each taxon only against what can cover it
+(stars unless points are drawn over them, and taxa drawn later), one check per
+position and taxon, counted for all its records; tests compare it with
+0.19.17's version on random cases.
+
+## Diagnostic box
+
+Since 0.19.21 Details (Preview) ends with a Diagnostic box
+(`main_area.diagnostic_text`, built by `mapara/diagnostic.py`): Mapará version,
+system and Python, library versions, data layers installed and free space,
+the kind of map (counts of files, taxa and points, relief source, layers,
+width, dpi, format), the last drawing and the last error (`run` keeps the
+traceback in `st.session_state["last_error"]`), and notes left by problems
+that do not stop the program (`diagnostic.note`: appearance settings not
+saved or not read, relief cache not tidied). It never carries records,
+coordinates, the map area, taxon names (as read, grouped or written in the
+legend), point names or point-file names: `diagnostic.scrub` replaces any of
+them found in a message by a marker and writes the home folder as ~. A new
+line in the box must go through `build`, which scrubs everything.
+
 ## One rule for the interface
 
 During a redraw, code never overwrites the value of a widget. Use
@@ -238,4 +305,4 @@ every redraw caused the "vanishing selection" bugs of versions 0.10–0.11.
 2. Rebuild the manuals (`cd docs/source/manual && python3 build_all.py`, after changing the revision and its month in `docs/source/manual/edition.py`) and the installation guides (`cd docs/source/guides && python3 build_guides.py`). Both write into `docs/` and take the version from `mapara/meta.py`. In the packages they sit next to `app.py` as `MANUAL_Mapara.pdf`, `MANUAL_Mapara_EN.pdf`, `INSTALACAO_*.pdf` and `INSTALLATION_*.pdf`. Also change the version in the first line of `requirements.txt` (`tools/LEIA-ME.txt` gets it automatically).
 3. Run the tests, once in normal order and at least once in random order.
 4. Build the packages with `python3 tools/make_release.py` (writes the three zips into `dist/` and stops with an error if a package breaks the rules above), unzip them in a fresh folder and run the suite from the repository package.
-5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.17`). Zenodo then archives it and gives it a DOI.
+5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.22`). Zenodo then archives it and gives it a DOI.

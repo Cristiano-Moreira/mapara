@@ -129,8 +129,10 @@ def restore_and_defaults():
                         continue          # column choices are guessed afresh
                     if remembered(k) and k not in NOT_RESTORED:
                         st.session_state[k] = v
-            except Exception:  # noqa: BLE001 - a damaged file just means defaults
-                pass
+            except Exception as exc:  # noqa: BLE001 - a damaged file means defaults
+                from mapara.diagnostic import note
+                note(f"the remembered settings could not be read, defaults used "
+                     f"({type(exc).__name__})")
     for k, v in WIDGETS.items():
         st.session_state.setdefault(k, v)
     if st.session_state.width_preset != "custom":
@@ -146,8 +148,9 @@ def save_memory():
         snapshot["_version"] = rm.VERSION
         last_session_file().write_text(json.dumps(snapshot, indent=1, default=str,
                                            ensure_ascii=False), encoding="utf-8")
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001 - never stops the app
+        from mapara.diagnostic import note
+        note(f"could not save the appearance settings ({type(exc).__name__})")
 
 
 def persist_settings():

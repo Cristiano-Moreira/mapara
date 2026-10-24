@@ -1,0 +1,56 @@
+# Runs the whole test suite on macOS, Windows and Linux with the exact library
+# versions of requirements.txt, on every push to main and on demand
+# (Actions tab, "Run workflow"). The synthetic test data are built once by
+# tests/make_fixtures.py (it downloads Natural Earth) and kept in the cache.
+name: tests
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest pytest-randomly pypdf reportlab
+
+      - name: Test data (kept between runs)
+        id: fixtures
+        uses: actions/cache@v4
+        with:
+          path: |
+            tests/fixtures/natural_earth
+            tests/fixtures/cop
+            tests/fixtures/etopo_src
+            tests/fixtures/basins
+            tests/fixtures/lakes
+            tests/fixtures/HydroRIVERS_v10_test.*
+            tests/fixtures/cris.tif
+          key: fixtures-${{ runner.os }}-${{ hashFiles('tests/make_fixtures.py', 'mapara/geo.py') }}
+
+      - name: Build test data
+        if: steps.fixtures.outputs.cache-hit != 'true'
+        run: python tests/make_fixtures.py
+
+      - name: Tests (random order, the seed is printed at the top)
+        run: python -m pytest -q tests

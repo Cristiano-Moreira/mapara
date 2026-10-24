@@ -70,7 +70,7 @@ P.append(sec("s29", "Common problems", """
 <tr><td>Project does not open</td><td>Read the message. Unknown fields can be ignored, but future formats have no guaranteed compatibility. Use the version that produced the project when needed.</td></tr>
 <tr><td>Relief disappears when opening a project</td><td>Make the matching user-supplied file available. A file with the same name but different content may not satisfy the requirement of the project.</td></tr>
 <tr><td>Folder takes up a lot of space</td><td>See Space used by Mapará. Preserve your work before removing exports and check which layers will need to be downloaded again.</td></tr></table>
-<p>When asking for help, give the Mapará version, operating system, sequence of actions and the text of Details or of the error. Share a minimal data example only when you can disclose it.</p>
+<p>When asking for help, describe the sequence of actions. In Details, the Diagnostic box gathers versions, system and the last error. Copy this text and send it with the description of the problem. It never includes records, coordinates, taxon names or file names. Share a minimal data example only when you can disclose it.</p>
 """))
 P.append(sec("s30", "Glossary and how to cite Mapará", """
 <table class="t2"><colgroup><col style="width:24%"><col></colgroup>

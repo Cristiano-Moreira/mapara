@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .geo import memo, natural_earth, read_geoms, shapefile_complete
+from .geo import file_id, memo, natural_earth, read_geoms, shapefile_complete
 
 def find_rivers_file(path):
     """The HydroRIVERS shapefile in a folder (or the file itself), or None.
@@ -113,15 +113,95 @@ def _load_npz(path, rebuild):
         return dict(np.load(path, allow_pickle=True))
 
 
+# ------------------------------------------------- indexes kept in the cache
+# An index made from a full shapefile is kept on disk. It is named and checked
+# by the identity of every part of the shapefile that matters (geometry,
+# record index, attributes such as UPLAND_SKM or Lake_area, projection):
+# full path, size and modification time in ns. A file of the same name in
+# another folder, a file replaced within the same second or a change in the
+# attributes only gives another index. Indexes without this identity (made
+# before 0.19.19) are never used.
+SHP_PARTS = (".shp", ".shx", ".dbf", ".prj", ".cpg")
+
+
+def source_identity(shp):
+    """What an index was made from: the identity of each shapefile part."""
+    import json
+    return json.dumps([list(file_id(Path(shp).with_suffix(ext)))
+                       for ext in SHP_PARTS])
+
+
+def _index_name(shp, ident):
+    import hashlib
+    return f"{Path(shp).stem}_{hashlib.sha256(ident.encode()).hexdigest()[:16]}"
+
+
+def _same_file(entry, shp):
+    """Was this index made from the shapefile at this path (any version), or is
+    it an old index without identity for a file of this name?"""
+    import json
+    side = entry / "source.json" if entry.is_dir() else \
+        entry.with_name(entry.name[:-4] + ".source.json")
+    try:
+        first = json.loads(side.read_text(encoding="utf-8"))[0][0]
+    except Exception:  # noqa: BLE001 - no identity (old) or unreadable
+        return True
+    return first == file_id(shp)[0]
+
+
+def _drop_old_indexes(root, shp, keep):
+    """Remove the other indexes of this same file (older versions, or made
+    before indexes carried an identity), so the cache does not grow. Indexes
+    of other files, even with the same name elsewhere, are kept."""
+    import shutil
+    if not root.is_dir():
+        return
+    stem = Path(shp).stem
+    for entry in root.iterdir():
+        base = entry.name.split(".")[0]
+        if base == keep or base.rsplit("_", 1)[0] != stem or \
+                entry.name.endswith(".source.json"):
+            continue
+        if _same_file(entry, shp):
+            if entry.is_dir():
+                shutil.rmtree(entry, ignore_errors=True)
+            else:
+                entry.unlink(missing_ok=True)
+                entry.with_name(entry.name[:-4] + ".source.json").unlink(missing_ok=True)
+
+
+def identified_river_index(shp, cache_dir):
+    """The kept index made from exactly this version of the file, or None."""
+    ident = source_identity(shp)
+    folder = Path(cache_dir) / "rivers_index" / _index_name(shp, ident)
+    try:
+        ok = (folder / "done").exists() and \
+            (folder / "source.json").read_text(encoding="utf-8") == ident
+    except OSError:
+        ok = False
+    return folder if ok else None
+
+
 def river_index(shp, cache_dir, progress=None):
     """Split HydroRIVERS once into drainage-area classes with bounding boxes,
     so any later area/detail is read in seconds instead of scanning the file."""
-    folder = (Path(cache_dir) / "rivers_index"
-              / f"{shp.stem}_{int(shp.stat().st_mtime)}")
-    if (folder / "done").exists():
-        return folder
+    import shutil
+    shp = Path(shp)
+    found = identified_river_index(shp, cache_dir)
+    if found is not None:
+        return found
+    ident = source_identity(shp)
+    root = Path(cache_dir) / "rivers_index"
+    folder = root / _index_name(shp, ident)
+    shutil.rmtree(folder, ignore_errors=True)          # incomplete or not ours
     build_river_classes(shp, folder, progress)
+    if source_identity(shp) != ident:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise RuntimeError(f"{shp.name} changed while it was being prepared; "
+                           f"draw the map again")
+    (folder / "source.json").write_text(ident, encoding="utf-8")
     (folder / "done").touch()
+    _drop_old_indexes(root, shp, folder.name)
     return folder
 
 
@@ -199,7 +279,11 @@ def _load_rivers_one(shp, extent, min_upland, cache_dir, tolerance):
     import shapely
     print(f"Rivers from {Path(shp).name}")
     folder = Path(shp) if Path(shp).is_dir() else river_index(shp, cache_dir)
-    key = (str(folder), tuple(extent), float(min_upland), round(tolerance, 9))
+    # each class file's identity is part of the key: prepared again or
+    # replaced, the rivers are read again
+    key = (str(folder), tuple(file_id(folder / f"class_{k}.npz")
+                              for k in range(len(RIVER_CLASSES))),
+           tuple(extent), float(min_upland), round(tolerance, 9))
 
     def make():
         w, e, s, n = extent
@@ -208,7 +292,7 @@ def _load_rivers_one(shp, extent, min_upland, cache_dir, tolerance):
             hi = RIVER_CLASSES[k + 1] if k + 1 < len(RIVER_CLASSES) else np.inf
             if hi <= min_upland:
                 continue
-            d = memo("rivcls", (str(folder), k), 4,
+            d = memo("rivcls", (file_id(folder / f"class_{k}.npz"), k), 4,
                      lambda k=k: _load_npz(folder / f"class_{k}.npz",
                                            lambda: _redo_rivers(folder, shp,
                                                                 cache_dir)))
@@ -355,9 +439,17 @@ def lakes_index(shp, cache_dir, progress=None):
     import pyogrio
     import pyogrio.raw
     import shapely
-    f = (Path(cache_dir) / "lakes_index"
-         / f"{shp.stem}_{int(shp.stat().st_mtime)}.npz")
-    if not f.exists():
+    shp = Path(shp)
+    ident = source_identity(shp)
+    root = Path(cache_dir) / "lakes_index"
+    f = root / (_index_name(shp, ident) + ".npz")
+    side = f.with_name(f.name[:-4] + ".source.json")
+    try:
+        ok = f.exists() and side.read_text(encoding="utf-8") == ident
+    except OSError:
+        ok = False
+    if not ok:
+        f.unlink(missing_ok=True)
         print(f"Preparing {shp.name} for fast reading (once, a few minutes)...")
         n = pyogrio.read_info(str(shp))["features"]
         wkb, bbox, area = [], [], []
@@ -372,9 +464,15 @@ def lakes_index(shp, cache_dir, progress=None):
             area.append(a[m].astype("float32"))
             if progress:
                 progress(min(start + CHUNK, n), n)
+        if source_identity(shp) != ident:
+            raise RuntimeError(f"{shp.name} changed while it was being prepared; "
+                               f"draw the map again")
         f.parent.mkdir(parents=True, exist_ok=True)
+        side.unlink(missing_ok=True)
         _savez(f, wkb=np.concatenate(wkb), bbox=np.concatenate(bbox),
                area=np.concatenate(area))
+        side.write_text(ident, encoding="utf-8")       # written last: complete
+        _drop_old_indexes(root, shp, f.name[:-4])
     return f
 
 
@@ -402,7 +500,7 @@ def load_lakes_used(source, extent, min_area, data_dir, cache_dir):
     if ready:                          # compact copies hold every lake (>= 10 ha)
         parts = []
         for d, _ in ready:
-            z = memo("lakeprep", str(d), 2, lambda d=d: dict(
+            z = memo("lakeprep", file_id(d / "lakes.npz"), 2, lambda d=d: dict(
                 np.load(d / "lakes.npz", allow_pickle=True)))
             b = z["bbox"]
             sel = np.flatnonzero((z["area"] >= min_area) & (b[:, 2] >= w)
@@ -428,7 +526,7 @@ def load_lakes_used(source, extent, min_area, data_dir, cache_dir):
         g = shapely.from_wkb(res[-2])
     else:
         f = lakes_index(shp, cache_dir)
-        d = memo("lakeidx", str(f), 1,
+        d = memo("lakeidx", file_id(f), 1,
                  lambda: _load_npz(f, lambda: lakes_index(shp, cache_dir)))
         b = d["bbox"]
         sel = np.flatnonzero((d["area"] >= min_area) & (b[:, 2] >= w)
@@ -504,7 +602,7 @@ def _read_bbox(shp, columns, bbox):
                   f"without it.")
         finally:
             pyogrio.set_gdal_config_options({"CPL_LOG": None})
-    res = memo("shpall", (str(shp), tuple(columns)), 2,
+    res = memo("shpall", (file_id(shp), tuple(columns)), 2,
                lambda: pyogrio.raw.read(str(shp), columns=columns))
     geoms = shapely.from_wkb(res[-2])
     keep = shapely.intersects(geoms, shapely.box(*bbox))

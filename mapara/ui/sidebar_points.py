@@ -53,7 +53,7 @@ def header_and_styles():
     theme = None
     try:
         theme = st.context.theme.type          # "dark" or "light"
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 - older Streamlit: no theme, nothing to report
         pass
     b64 = logo.LOGO_DARK_B64 if theme == "light" else logo.LOGO_LIGHT_B64
     sb.markdown(f'<div class="mapara-head"><img src="data:image/png;base64,{b64}">'

@@ -2,6 +2,7 @@
 engine with its messages captured for the Details box."""
 import contextlib
 import io
+import time
 import traceback
 from pathlib import Path
 from types import SimpleNamespace
@@ -144,7 +145,11 @@ def run(args):
         except SystemExit as exc:
             ok = False
             print(f"\nSTOPPED: {exc}")
+            st.session_state["last_error"] = f"{time.strftime('%H:%M')} stopped: {exc}"
         except Exception:  # noqa: BLE001
             ok = False
             print("\nERROR:\n" + traceback.format_exc())
+            # kept for the Diagnostic box (Details), shown without private data
+            st.session_state["last_error"] = (f"{time.strftime('%H:%M')} "
+                                              + traceback.format_exc())
     return ok, buf.getvalue()

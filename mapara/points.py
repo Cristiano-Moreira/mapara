@@ -176,11 +176,16 @@ def read_csv(path):
     def col(*names):
         return next((cols[n] for n in names if n in cols), None)
 
-    lon_c = col("lon", "long", "longitude", "longitud")
-    lat_c = col("lat", "latitude", "latitud")
+    # the coordinate columns are recognised by the same names as in the app
+    # (e.g. decimalLongitude/decimalLatitude); the other columns keep the
+    # command line's own rules
+    guess = guess_columns(list(rows.fieldnames), [], "csv")
+    lon_c = guess.get("lon") or col("lon", "long", "longitude", "longitud")
+    lat_c = guess.get("lat") or col("lat", "latitude", "latitud")
     if not lon_c or not lat_c:
-        sys.exit(f"{Path(path).name}: needs columns named 'longitude' and "
-                 f"'latitude' (or 'lon'/'lat'); found {list(cols)}")
+        sys.exit(f"{Path(path).name}: needs a longitude and a latitude column "
+                 f"(e.g. 'longitude'/'latitude', 'lon'/'lat' or "
+                 f"'decimalLongitude'/'decimalLatitude'); found {list(cols)}")
     grp_c = col("species", "taxon", "group", "especie", "espécie")
     typ_c = col("type", "status", "tipo")
     nam_c = col("name", "label", "locality", "localidade", "nome", "voucher")

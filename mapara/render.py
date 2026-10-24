@@ -356,9 +356,13 @@ def _record_relief(c, source):
     if source == "files":
         g = c.grid
         cov = getattr(g, "coverage", 1.0) if g is not None else 1.0
+        # the names and hashes the grid was read from (not the files' current
+        # state), so the record always describes the relief actually drawn
+        files = getattr(g, "files", None) or [(Path(f).name, file_hash(f))
+                                                for f in (a.dem or [])]
         c.use("Relief", "own elevation file(s)",
-              ", ".join(f"{Path(f).name} (sha256 {file_hash(f)[:12]})"
-                        for f in (a.dem or [])) + f"; {cov * 100:.0f}% of the map",
+              ", ".join(f"{n} (sha256 {h[:12]})" for n, h in files)
+              + f"; {cov * 100:.0f}% of the map",
               None, "", files=[Path(f).name for f in (a.dem or [])])
         fill = getattr(g, "fill", None) if g is not None else None
         if fill:
@@ -379,13 +383,10 @@ def _record_ne(c, what, layer):
 
 
 def file_hash(path):
-    """SHA-256 of a file (to identify an elevation file in records/projects)."""
-    import hashlib
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    """SHA-256 of a file (to identify an elevation file in records/projects),
+    computed once per version of the file."""
+    from .geo import file_sha256
+    return file_sha256(path)
 
 
 def draw_water(c):
@@ -808,43 +809,70 @@ def hidden_points(c):
     size: {taxon: {"star": n, "<other taxon>": n}}. Only counts, nothing is
     moved. Order of drawing: other points by taxon (a later taxon on top),
     then the stars above everything, unless points are drawn over stars."""
-    from scipy.spatial import cKDTree
     a = c.args
     order = {g: i for i, g in enumerate(c.groups)}
     pts = [q for q in c.inside if q[4] in order]
     if len(pts) < 2:
         return {}
     over = getattr(a, "points_over_stars", False)
+    stars = not over and any(q[3] for q in pts)
+    if not stars and len({q[4] for q in pts if not q[3]}) < 2:
+        return {}                     # one taxon and no star: nothing can hide
     xy = c.ax.transData.transform([(q[0], q[1]) for q in pts]) * 72.0 / c.fig.dpi
     size = {g: group_size(c, i) for i, g in enumerate(c.groups)}
+    return _hidden(pts, xy, order, size, a.star_scale, over)
+
+
+def _hidden(pts, xy, order, size, star_scale, over):
+    """The counting behind hidden_points. A point can only be covered by a
+    star (unless points are drawn over stars) or by a point of a taxon drawn
+    later, so each taxon is checked only against those. Records at the same
+    position with the same taxon give the same answer, so each position is
+    checked once and counted for all its records (no record is merged or
+    moved). Among several symbols covering a point the first in the file
+    order is named, as before."""
+    from scipy.spatial import cKDTree
     reach = max(max(size.values()) / 2,
-                STAR_CORE * max(size.values()) * a.star_scale / 2)
-    tree = cKDTree(xy)
-    out = {}
+                STAR_CORE * max(size.values()) * star_scale / 2)
+    # possible covering symbols, one per position, taxon and kind (the first
+    # in file order, which is the one named when it covers)
+    first = {}
+    for j, q in enumerate(pts):
+        first.setdefault((float(xy[j][0]), float(xy[j][1]), q[4], bool(q[3])), j)
+    cover = sorted(first.values())
+    # the records to check: not stars, one per position and taxon
+    groups = {}
     for i, p in enumerate(pts):
-        if p[3]:                                    # stars are never "hidden"
+        if not p[3]:
+            groups.setdefault((float(xy[i][0]), float(xy[i][1]), p[4]), []).append(i)
+    out = {}
+    by_taxon = {}
+    for (x, y, t), members in groups.items():
+        by_taxon.setdefault(t, []).append(((x, y), len(members)))
+    for t, spots in by_taxon.items():
+        cand = [j for j in cover if (pts[j][3] and not over) or
+                (not pts[j][3] and order[pts[j][4]] > order[t])]
+        if not cand:
             continue
-        rp = size[p[4]] / 2
-        for j in sorted(tree.query_ball_point(xy[i], reach)):
-            q = pts[j]
-            if i == j:
-                continue
-            d = float(np.hypot(*(xy[i] - xy[j])))
-            if q[3]:                                # a star
-                if over:
-                    continue
-                hit = d <= STAR_CORE * size[q[4]] * a.star_scale / 2
-                key = "star"
-            else:
-                if q[4] == p[4] or order[q[4]] < order[p[4]]:
-                    continue                        # same taxon, or drawn below
-                rq = size[q[4]] / 2
-                hit = rq >= 0.8 * rp and d <= rq - 0.5 * rp
-                key = q[4]
-            if hit:
-                out.setdefault(p[4], {}).setdefault(key, 0)
-                out[p[4]][key] += 1
-                break                               # count each point once
+        tree = cKDTree(xy[cand])
+        rp = size[t] / 2
+        where = np.array([s for s, _ in spots])
+        for (spot, n), near in zip(spots, tree.query_ball_point(where, reach)):
+            for k in sorted(near):
+                j = cand[k]
+                q = pts[j]
+                d = float(np.hypot(spot[0] - xy[j][0], spot[1] - xy[j][1]))
+                if q[3]:                                # a star
+                    hit = d <= STAR_CORE * size[q[4]] * star_scale / 2
+                    key = "star"
+                else:
+                    rq = size[q[4]] / 2
+                    hit = rq >= 0.8 * rp and d <= rq - 0.5 * rp
+                    key = q[4]
+                if hit:
+                    out.setdefault(t, {}).setdefault(key, 0)
+                    out[t][key] += n
+                    break                               # count each point once
     return out
 
 
@@ -877,7 +905,12 @@ _LAST_PRUNE = 0.0
 
 def render(args):
     """Draw one map. Maps are drawn one after the other (fonts and a few
-    matplotlib settings are shared by the whole program)."""
+    matplotlib settings are shared by the whole program).
+    The drawing works on its own copy of the options (it scales sizes for
+    narrow figures and fills in automatic values), so the options passed in
+    are never changed and can be drawn again with the same result."""
+    import copy
+    args = copy.copy(args)
     with _DRAWING:
         started = time.time() - 1
         info = _render(args)
@@ -893,8 +926,9 @@ def render(args):
         if freed:
             print(f"Relief cache: {freed / 1e6:.0f} MB of tiles unused for the "
                   f"longest time removed (limit 1 GB)")
-    except Exception:  # noqa: BLE001 - tidying never stops a map
-        pass
+    except Exception as exc:  # noqa: BLE001 - tidying never stops a map
+        from .diagnostic import note
+        note(f"the relief cache could not be tidied ({type(exc).__name__}: {exc})")
     return info
 
 

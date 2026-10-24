@@ -105,9 +105,15 @@ def find_data(folder, pattern):
     return sorted(p for p in data_files(folder) if fnmatch.fnmatch(p.name.lower(), pat))
 
 
-def forget_scan():
-    """Call after files were added or removed (downloads, tidy, Remove)."""
+def forget_scan(*changed):
+    """Call after files were added or removed (downloads, tidy, Remove).
+    Layers read from the changed files or folders are dropped from memory
+    too, so the next drawing reads them again (only those: other layers keep
+    their cached copies)."""
     _SCAN.clear()
+    from .geo import forget
+    for p in changed:
+        forget(p)
 
 
 def managed_root(folder):
@@ -283,10 +289,14 @@ def prepare_rivers(shp, folder, progress=None, cache_dir=None):
         return d
     tmp = d.with_name(d.name + ".partial")
     shutil.rmtree(tmp, ignore_errors=True)
-    old = _old_river_index(shp, cache_dir)
-    if old is not None:                         # already prepared by 0.18 or before
+    # an index already made from exactly this version of the file is copied
+    # (indexes without identity, made before 0.19.19, are never reused)
+    from .water import identified_river_index
+    old = identified_river_index(shp, cache_dir) if cache_dir is not None else None
+    if old is not None:
         shutil.copytree(old, tmp)
-        (tmp / "done").unlink(missing_ok=True)
+        for name in ("done", "source.json"):
+            (tmp / name).unlink(missing_ok=True)
     else:
         build_river_classes(shp, tmp, progress)
     w, s, e, n = shp_bounds(shp)
@@ -299,32 +309,12 @@ def prepare_rivers(shp, folder, progress=None, cache_dir=None):
                            f"the original file was kept")
     replace_path(tmp, d)
     _remove_shapefile(shp, folder)              # only after the copy is verified
-    forget_scan()
+    forget_scan(d)
     if old is not None:
         shutil.rmtree(old, ignore_errors=True)
     return d
 
 
-def _old_river_index(shp, cache_dir):
-    """The index made by versions before 0.19 for exactly this file (its name
-    records the file's modification time), if complete; otherwise None."""
-    if cache_dir is None:
-        return None
-    d = Path(cache_dir) / "rivers_index" / f"{Path(shp).stem}_{int(Path(shp).stat().st_mtime)}"
-    if not (d / "done").exists():
-        return None
-    from .water import RIVER_CLASSES
-    try:
-        for k in range(len(RIVER_CLASSES)):
-            with np.load(d / f"class_{k}.npz") as z:
-                if not {"xy", "off", "bbox", "area"} <= set(z.files):
-                    return None
-    except Exception:  # noqa: BLE001
-        return None
-    return d
-
-
-# ------------------------------------------------------------------ lakes
 def prepare_lakes(shp, folder, regions, progress=None):
     """Keep the lakes of the given regions (all of them: HydroLAKES starts at
     10 ha), one compact file per region; delete the world file only when every
@@ -376,7 +366,7 @@ def prepare_lakes(shp, folder, regions, progress=None):
         replace_path(tmp, d)
         out.append(d)
     _remove_shapefile(shp, folder)              # only after all copies are verified
-    forget_scan()
+    forget_scan(*out)
     return out
 
 
@@ -431,7 +421,7 @@ def tidy(folder, cache_dir=None, progress=None, lock=None):
             done += prepare_lakes(shp, f, regions, progress)
     if cache_dir is not None:
         shutil.rmtree(Path(cache_dir) / "lakes_index", ignore_errors=True)
-    forget_scan()
+    forget_scan(*done, *([Path(cache_dir) / "lakes_index"] if cache_dir else []))
     return done
 
 
@@ -547,6 +537,7 @@ def remove_files(paths, folder, cache_dir, app_dir):
     owned = [managed_root(folder), Path(cache_dir), Path(app_dir) / "exports"]
     owned = [o.expanduser().resolve() for o in owned]
     n = 0
+    gone = []
     for p in paths:
         p = Path(p)
         try:
@@ -556,11 +547,12 @@ def remove_files(paths, folder, cache_dir, app_dir):
         if not p.is_file() or not any(o in rp.parents for o in owned):
             continue
         p.unlink()
+        gone.append(rp)
         n += 1
         parent = rp.parent
         while parent.is_dir() and not any(parent.iterdir()) and \
                 any(o in parent.parents for o in owned):
             parent.rmdir()
             parent = parent.parent
-    forget_scan()
+    forget_scan(*gone)
     return n

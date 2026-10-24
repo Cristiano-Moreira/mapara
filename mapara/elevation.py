@@ -12,7 +12,7 @@ import rasterio.windows
 from rasterio.enums import Resampling
 from rasterio.errors import RasterioIOError
 
-from .geo import GDAL_ENV, Grid, _download, memo
+from .geo import GDAL_ENV, Grid, _download, file_id, file_sha256, memo
 
 COPERNICUS_URL = ("/vsicurl/https://copernicus-dem-90m.s3.amazonaws.com/"
                   "{name}/{name}.tif")
@@ -346,17 +346,26 @@ def build_dem(extent, res, dem_files=None, url_template=COPERNICUS_URL,
     # the built-in source that fills what own files do not cover
     fill = elevation_source(extent, "auto" if source in ("auto", "files") else source,
                             pixel_arcsec)
-    key = (tuple(extent), round(res, 10), src, tuple(dem_files or ()), url_template,
-           fill)
+    # own files enter the key with their identity (path, size, date), so a file
+    # replaced at the same path is read again instead of the old grid reused
+    ids = tuple(file_id(f) for f in dem_files or ())
+    key = (tuple(extent), round(res, 10), src, ids, url_template, fill)
+    # (ids stays the 4th item: geo._stale_grids looks for it there)
 
     def make():
         if src == "files":
             grid = Grid(*extent, res)
+            # the grid carries the identity and SHA-256 of exactly the files it
+            # was read from, so the figure record names what was drawn
+            grid.files = [(Path(f).name, file_sha256(f)) for f in dem_files]
             with rasterio.Env(**GDAL_ENV):
                 for f in dem_files:
                     print(f"Reading {f}")
                     with rasterio.open(f) as s_:
                         grid.paste(_geographic(s_, f))
+            if tuple(file_id(f) for f in dem_files) != ids:
+                raise ValueError("an elevation file changed while it was being "
+                                 "read. Draw the map again.")
             covered = np.isfinite(grid.data)
             if not covered.any():
                 raise ValueError(

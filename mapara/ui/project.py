@@ -8,7 +8,6 @@ A project is a zip file with
 Paths of the computer (data folder, own elevation file) are not stored, so a
 project also opens on a colleague's computer.
 """
-import hashlib
 import io
 import math
 import json
@@ -71,12 +70,12 @@ def make_project(settings, paths, points_df, dem_files=(), dem_required=None):
     return buf.getvalue()
 
 
-def _sha(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+def _sha(path, fresh=False):
+    """SHA-256 of an elevation file. Between redraws it is computed once per
+    version of the file. fresh=True reads the file again (opening a project,
+    where the right file must be found for certain)."""
+    from mapara.geo import file_sha256, verified_sha256
+    return verified_sha256(path)[0] if fresh else file_sha256(path)
 
 
 class ProjectError(ValueError):
@@ -349,10 +348,16 @@ def apply_project(state, settings, edits, meta):
     typed = [Path(f.strip()).expanduser() for f in previous_dem.split(",") if f.strip()]
     candidates = typed + [MY_RELIEF / n for n in previous_pick] + \
         ([MY_RELIEF / f.name for f in MY_RELIEF.iterdir()] if MY_RELIEF.is_dir() else [])
+    from mapara.geo import verified_sha256
     found = {}
     for d in need:
         for f in candidates:
-            if f.is_file() and f.name == d["name"] and _sha(f) == d["sha256"]:
+            if not (f.is_file() and f.name == d["name"]):
+                continue
+            sha, changed = verified_sha256(f)     # read now, caches made to agree
+            if changed:                           # redraw with the content found
+                state["data_ver"] = state.get("data_ver", 0) + 1
+            if sha == d["sha256"]:
                 found[d["name"]] = f
                 break
     picks = [n for n, f in found.items() if f.parent == MY_RELIEF]
