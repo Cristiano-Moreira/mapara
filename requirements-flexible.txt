@@ -5,5 +5,5 @@ rasterio>=1.4
 pyogrio>=0.10
 shapely>=2.0
 certifi>=2026.10.19
-scipy>=1.11
+scipy>=1.18.1
 streamlit>=1.60,<2
