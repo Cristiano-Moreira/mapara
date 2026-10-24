@@ -3,7 +3,7 @@
 # falls back to requirements-flexible.txt and says so.
 numpy==2.4.4
 matplotlib==3.10.8
-rasterio==1.5.1
+rasterio==1.5.2
 pyogrio==0.13.0
 shapely==2.1.2
 certifi==2026.10.23
