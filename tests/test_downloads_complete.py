@@ -67,14 +67,14 @@ def test_damaged_file_is_never_kept(tmp_path):
     bad.mkdir()
     (bad / BLOCK).write_bytes((FIX / "etopo_src" / BLOCK).read_bytes()[:3000])
     with pytest.raises(IncompleteDownload):
-        _download(f"file://{bad / BLOCK}", tmp_path / "out.tif",
+        _download((bad / BLOCK).as_uri(), tmp_path / "out.tif",
                   validate=elev._readable_tif)
     assert not (tmp_path / "out.tif").exists()
 
 
 def test_damaged_block_already_here_is_repaired(tmp_path, monkeypatch):
     """The friend's case: a cut-short ETOPO block in the cache."""
-    monkeypatch.setattr(elev, "ETOPO_BASE", f"file://{FIX / 'etopo_src'}/")
+    monkeypatch.setattr(elev, "ETOPO_BASE", (FIX / 'etopo_src').as_uri() + "/")
     (tmp_path / "etopo").mkdir()
     full = (FIX / "etopo_src" / BLOCK).read_bytes()
     (tmp_path / "etopo" / BLOCK).write_bytes(full[: len(full) // 2])

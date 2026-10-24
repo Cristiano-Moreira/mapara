@@ -756,15 +756,36 @@ def fit_final_width(c):
     """Make the FINAL figure (map + coordinate labels) exactly the chosen
     width: labels keep their size in points, so the map itself is scaled."""
     fig, ax = c.fig, c.ax
-    renderer = fig.canvas.get_renderer()
-    tight_w = fig.get_tightbbox(renderer).width + 2 * 0.05
-    ax_w = ax.get_window_extent(renderer).width / fig.dpi
     target = c.args.width_cm / 2.54
-    if ax_w > 0 and abs(tight_w - target) / target > 0.005:
+    # a few passes: after the map is scaled the labels around it can change a
+    # little (other fonts, e.g. on a Mac), so the width is measured again
+    for _ in range(4):
+        renderer = fig.canvas.get_renderer()
+        tight_w = fig.get_tightbbox(renderer).width + 2 * 0.05     # inches
+        ax_w = ax.get_window_extent(renderer).width / fig.dpi
+        if ax_w <= 0 or abs(tight_w - target) / target <= 0.001:
+            break
         factor = (target - (tight_w - ax_w)) / ax_w
-        if factor > 0.2:
-            fw, fh = fig.get_size_inches()
-            fig.set_size_inches(fw * factor, fh * factor)
+        if factor <= 0.2:
+            break
+        fw, fh = fig.get_size_inches()
+        fig.set_size_inches(fw * factor, fh * factor)
+
+
+def final_box(c, pad=0.05):
+    """The part of the figure saved: everything drawn plus a small margin,
+    exactly the chosen width. A box worked out by the saving itself
+    ("tight") is measured with the text of the export resolution, which other
+    fonts (e.g. on a Mac) make slightly wider or narrower than the layout, so
+    a 8 cm figure came out as 7.9 or 8.05 cm. The margin (0.05 in) absorbs
+    those small differences of the text."""
+    from matplotlib.transforms import Bbox
+    tb = c.fig.get_tightbbox(c.fig.canvas.get_renderer())        # inches
+    # + half a pixel: the image is cut at whole pixels, so the width rounds
+    # to the nearest pixel instead of losing one
+    target = c.args.width_cm / 2.54 + 0.5 / c.args.dpi
+    x0 = tb.x0 - pad + ((tb.width + 2 * pad) - target) / 2
+    return Bbox.from_bounds(x0, tb.y0 - pad, target, tb.height + 2 * pad)
 
 
 def draw_signature(c):
@@ -982,8 +1003,7 @@ def _render(args):
     meta = citation_metadata(args.output)
     if "pil_kwargs" in meta:                     # TIFF: lossless, much smaller
         meta["pil_kwargs"]["compression"] = "tiff_lzw"
-    c.fig.savefig(args.output, dpi=args.dpi, bbox_inches="tight", pad_inches=0.05,
-                  **meta)
+    c.fig.savefig(args.output, dpi=args.dpi, bbox_inches=final_box(c), **meta)
     print(f"Saved {args.output}")
     return {"extent": tuple(c.extent), "inside": len(c.inside),
             "outside": len(c.pts) - len(c.inside), "used": c.used,

@@ -108,3 +108,24 @@ def test_line_endings_are_fixed_for_git():
     assert "*.bat              text eol=crlf" in rules
     assert "tools/LEIA-ME.txt  text eol=crlf" in rules
     assert "*.command          text eol=lf" in rules
+
+
+@pytest.mark.parametrize("width,dpi", [(8, 300), (12, 600), (17, 160)])
+def test_figures_have_exactly_the_chosen_width(tmp_path, width, dpi):
+    """Found by the first run of the tests on macOS: an 8 cm figure came out
+    7.9 cm, because the saved area was measured again with the text of the
+    export resolution. Now the width is the chosen one to the pixel, and the
+    PDF to a hundredth of a millimetre."""
+    from PIL import Image
+    from pypdf import PdfReader
+    from test_engine import BASE, run_cli
+    png = tmp_path / "m.png"
+    args = [a for a in BASE if a not in ("--dpi", "100")]
+    run_cli(*args, "--dpi", str(dpi), "--width-cm", str(width), "--legend", "always",
+            "--cache", tmp_path, "-o", png)
+    assert Image.open(png).width == round(width / 2.54 * dpi)
+    pdf = tmp_path / "m.pdf"
+    run_cli(*args, "--dpi", str(dpi), "--width-cm", str(width), "--cache", tmp_path,
+            "-o", pdf)
+    w = float(PdfReader(pdf).pages[0].mediabox.width) / 72 * 2.54
+    assert abs(w - width) < 0.01

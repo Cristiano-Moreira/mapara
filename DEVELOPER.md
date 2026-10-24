@@ -274,6 +274,14 @@ same `file_id`, or from the hash a kept relief grid carries in `grid.files`
 remembered and `data_ver` goes up, so the pending-file check, the relief and
 the preview all follow the file just verified.
 
+The figure is saved with an explicit box (`render.final_box`) exactly the
+chosen width, centred on everything drawn, with a 0.05 in margin. Before
+0.19.24 the saving measured a "tight" box again with the text of the export
+resolution, which other fonts made a little wider or narrower (an 8 cm
+figure came out 7.9 cm on macOS). `fit_final_width` makes up to four passes.
+Tests build file addresses with `Path.as_uri()` (never "file://" + a path,
+which Windows does not read).
+
 `render.render` draws on a shallow copy of the options (`scale_elements` and
 others only rebind attributes, never change lists or dicts in place), so the
 options passed in stay unchanged and can be drawn again with the same result.
@@ -310,4 +318,4 @@ every redraw caused the "vanishing selection" bugs of versions 0.10–0.11.
 2. Rebuild the manuals (`cd docs/source/manual && python3 build_all.py`, after changing the revision and its month in `docs/source/manual/edition.py`) and the installation guides (`cd docs/source/guides && python3 build_guides.py`). Both write into `docs/` and take the version from `mapara/meta.py`. In the packages they sit next to `app.py` as `MANUAL_Mapara.pdf`, `MANUAL_Mapara_EN.pdf`, `INSTALACAO_*.pdf` and `INSTALLATION_*.pdf`. Also change the version in the first line of `requirements.txt` (`tools/LEIA-ME.txt` gets it automatically).
 3. Run the tests, once in normal order and at least once in random order.
 4. Build the packages with `python3 tools/make_release.py` (writes the three zips into `dist/` and stops with an error if a package breaks the rules above), unzip them in a fresh folder and run the suite from the repository package.
-5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.23`). Zenodo then archives it and gives it a DOI.
+5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.24`). Zenodo then archives it and gives it a DOI.

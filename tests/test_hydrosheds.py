@@ -3,6 +3,7 @@
 import io
 import contextlib
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -29,7 +30,7 @@ def fake_server(tmp_path):
     lakes = [(p, p.name) for p in (FIX / "lakes").iterdir()]
     make_zip("hydrolakes/HydroLAKES_polys_v10_shp.zip", "HydroLAKES_polys_v10_shp",
              lakes)
-    return f"file://{srv}/"
+    return Path(srv).as_uri() + "/"
 
 
 def test_region_for():
@@ -91,8 +92,8 @@ def test_resume_partial_download(tmp_path, monkeypatch):
     """A download interrupted halfway continues from where it stopped."""
     import http.server
     import threading
-    srv_url = fake_server(tmp_path)
-    root = srv_url.replace("file://", "")
+    fake_server(tmp_path)
+    root = str(tmp_path / "server")
     handler = lambda *a, **k: RangeHandler(*a, directory=root, **k)  # noqa: E731
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -131,7 +132,8 @@ class RangeHandler(__import__("http.server").server.SimpleHTTPRequestHandler):
 def test_background_job_and_browser_zip(tmp_path, monkeypatch):
     import shutil
     import time
-    srv = fake_server(tmp_path).replace("file://", "")
+    fake_server(tmp_path)
+    srv = tmp_path / "server"                 # the folder behind the address
     data = tmp_path / "data"
     data.mkdir()
     # a zip "downloaded by the browser" and dropped into the data folder
@@ -146,7 +148,7 @@ def test_background_job_and_browser_zip(tmp_path, monkeypatch):
     assert job.stage == "done", job.error
     assert hs.local_zips(data) == []                    # now installed
     # a real background download, with progress visible from outside
-    monkeypatch.setenv("MAPARA_HYDROSHEDS_URL", f"file://{srv}/")
+    monkeypatch.setenv("MAPARA_HYDROSHEDS_URL", Path(srv).as_uri() + "/")
     job = hs.start("rivers", "sa", data, cache_dir=tmp_path / "cache")
     seen = set()
     for _ in range(300):
@@ -194,7 +196,8 @@ def test_damaged_index_is_rebuilt(tmp_path):
 
 
 def test_no_space_is_reported_and_zip_kept(tmp_path, monkeypatch):
-    srv = fake_server(tmp_path).replace("file://", "")
+    fake_server(tmp_path)
+    srv = tmp_path / "server"                 # the folder behind the address
     data = tmp_path / "data"
     data.mkdir()
     import shutil
@@ -228,7 +231,7 @@ def fake_gsw(tmp_path):
                        crs="EPSG:4326", transform=from_origin(-60, 0, res, res),
                        compress="deflate") as d:
         d.write(occ, 1)
-    return f"file://{srv}/"
+    return Path(srv).as_uri() + "/"
 
 
 def test_open_water_blocks_and_map(tmp_path, monkeypatch):

@@ -1,13 +1,14 @@
 """0.19.10: launchers, folders created at start, safer export publishing and
 the two manuals on the welcome screen."""
 import os
+import sys
 import threading
 import time
 from pathlib import Path
 
 import pytest
 
-from conftest import FIX, ROOT, new_app, session_file
+from conftest import FIX, ROOT, new_app
 
 
 # ------------------------------------------------------------- launchers
@@ -432,8 +433,9 @@ def _run_mac_installer(tmp_path, pinned_ok, flexible_ok):
     the commands it receives and pretends old libraries still import."""
     import shutil
     import subprocess
-    if not shutil.which("bash") or not (ROOT / "Instalar.command").exists():
-        pytest.skip("needs bash and the installer")
+    if sys.platform.startswith("win") or not shutil.which("bash") or \
+            not (ROOT / "Instalar.command").exists():
+        pytest.skip("the Mac installer is tested on macOS and Linux")
     bindir = tmp_path / "bin"
     bindir.mkdir()
     fake = bindir / "python3.13"

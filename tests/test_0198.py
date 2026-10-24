@@ -8,7 +8,7 @@ import rasterio
 from rasterio.transform import from_origin
 
 import relief_map as rm
-from conftest import FIX, ROOT, new_app, session_file
+from conftest import FIX, new_app, session_file
 from mapara import elevation as elev
 
 

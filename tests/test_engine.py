@@ -100,7 +100,7 @@ def test_copernicus_tiles_match_direct_read(tmp_path):
 
 def test_etopo_local(tmp_path, monkeypatch):
     import mapara.elevation as elev
-    monkeypatch.setattr(elev, "ETOPO_BASE", f"file://{FIX / 'etopo_src'}/")
+    monkeypatch.setattr(elev, "ETOPO_BASE", (FIX / 'etopo_src').as_uri() + "/")
     g = rm.etopo_grid((-58, -38, -25, -3), 60 / 3600, tmp_path)
     assert np.nanmin(g.data) < 0 < np.nanmax(g.data)
 

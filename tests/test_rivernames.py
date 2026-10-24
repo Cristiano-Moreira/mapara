@@ -56,7 +56,7 @@ def fake_overpass(tmp_path):
     ]
     f = tmp_path / "overpass.json"
     f.write_text(json.dumps({"elements": els}), encoding="utf-8")
-    return f"file://{f}"
+    return f.as_uri()
 
 
 def test_osm_names_fetched_kept_and_merged(tmp_path, monkeypatch):
