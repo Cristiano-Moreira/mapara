@@ -5,7 +5,7 @@ months here when the manual is revised. The sources use the placeholders
 import re
 from pathlib import Path
 
-REVISION = 14
+REVISION = 15
 MONTH_PT = "outubro de 2026"
 MONTH_EN = "October 2026"
 

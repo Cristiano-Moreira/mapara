@@ -28,6 +28,11 @@ On GitHub the same suite runs on macOS, Windows and Linux at every push
 (`.github/workflows/tests.yml`, Python 3.13, the exact versions of
 requirements.txt). The synthetic data are built there by make_fixtures.py and
 kept in the Actions cache.
+`.gitattributes` fixes the line endings in git (CRLF for the .bat files and
+the read-me, LF for the .command files): a commit from a Mac would otherwise
+store the .bat files with LF. When the repository is updated from a
+repository zip, its contents replace the old ones (files removed in a version
+must disappear from the repository too, e.g. the old Mapas.command).
 
 pytest-randomly shuffles the order on every run and prints its seed. To repeat a
 run, use `-p randomly --randomly-seed=<seed>`. Run the suite in random order
@@ -305,4 +310,4 @@ every redraw caused the "vanishing selection" bugs of versions 0.10–0.11.
 2. Rebuild the manuals (`cd docs/source/manual && python3 build_all.py`, after changing the revision and its month in `docs/source/manual/edition.py`) and the installation guides (`cd docs/source/guides && python3 build_guides.py`). Both write into `docs/` and take the version from `mapara/meta.py`. In the packages they sit next to `app.py` as `MANUAL_Mapara.pdf`, `MANUAL_Mapara_EN.pdf`, `INSTALACAO_*.pdf` and `INSTALLATION_*.pdf`. Also change the version in the first line of `requirements.txt` (`tools/LEIA-ME.txt` gets it automatically).
 3. Run the tests, once in normal order and at least once in random order.
 4. Build the packages with `python3 tools/make_release.py` (writes the three zips into `dist/` and stops with an error if a package breaks the rules above), unzip them in a fresh folder and run the suite from the repository package.
-5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.22`). Zenodo then archives it and gives it a DOI.
+5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.23`). Zenodo then archives it and gives it a DOI.

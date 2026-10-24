@@ -97,3 +97,14 @@ def test_a_damaged_remembered_session_leaves_a_note():
         f.unlink(missing_ok=True)
 
 
+
+
+def test_line_endings_are_fixed_for_git():
+    """Found by the first run of the tests on GitHub (0.19.22): a repository
+    committed from a Mac stored Mapara.bat with LF. .gitattributes keeps CRLF
+    for the Windows scripts and LF for the Mac ones on every checkout."""
+    from conftest import ROOT
+    rules = (ROOT / ".gitattributes").read_text(encoding="utf-8")
+    assert "*.bat              text eol=crlf" in rules
+    assert "tools/LEIA-ME.txt  text eol=crlf" in rules
+    assert "*.command          text eol=lf" in rules

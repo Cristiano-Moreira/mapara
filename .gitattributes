@@ -1,2 +1,7 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Line endings that the launchers need, whatever the computer that commits
+# or checks out the files: Windows scripts and the read-me with CRLF, Mac
+# scripts with LF (GitHub Desktop on a Mac would otherwise store the .bat
+# files with LF, and Windows can misread them).
+*.bat              text eol=crlf
+tools/LEIA-ME.txt  text eol=crlf
+*.command          text eol=lf
