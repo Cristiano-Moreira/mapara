@@ -12,6 +12,8 @@ First public version.
 - Project files, a record with every exported figure and a Methods paragraph.
 - Points table to include, exclude and check records, and an export of the points used with all original columns.
 - Data downloads inside the program, kept between sessions, with a panel of the space used.
+- Figures saved at exactly the chosen width, to the pixel.
+- A Diagnostic box for reporting problems, which never includes the records, coordinates, taxon names or file names.
 - Interface in English, manuals and installation guides in Portuguese and English.
 
 ## Before 1.0

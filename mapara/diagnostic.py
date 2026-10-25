@@ -1,14 +1,21 @@
 """A short diagnostic text for reporting a problem: versions, system, data
 layers, the kind of map and the last error. It never holds the records,
-their coordinates, the map area, taxon names or the names of point files:
-anything of that kind found inside an error message is replaced by a marker,
-and the home folder is written as ~ (no user name)."""
+their coordinates, the map area, taxon names or the names of point files.
+
+This holds by construction (since 1.0.0rc2): every line is made only of
+fixed words, numbers, version strings and names from Mapará's own code. No
+free text is ever copied in: of an error only its type and the places in
+Mapará's code where it happened are kept (never its message, which can hold
+names, paths or coordinates), and notes are fixed sentences. The full
+message stays in the drawing log shown above the box in Details, for the
+person to read and decide. scrub() remains as a second, extra layer."""
 from __future__ import annotations
 
 import platform
 import re
 import sys
 import time
+import traceback
 from collections import deque
 from pathlib import Path
 
@@ -21,9 +28,55 @@ LIBRARIES = ("streamlit", "matplotlib", "numpy", "scipy", "rasterio", "shapely",
              "pyogrio", "pandas", "certifi")
 
 
-def note(text):
-    """Remember a small problem (e.g. settings that could not be saved)."""
+# the only notes there can be: fixed sentences, plus the type of the error
+NOTE_TEXTS = {
+    "settings_not_saved": "could not save the appearance settings",
+    "settings_not_read": "the remembered settings could not be read, defaults used",
+    "cache_not_tidied": "the relief cache could not be tidied",
+}
+
+PROGRAM_DIR = Path(__file__).resolve().parents[1]      # app.py, mapara/, ...
+
+
+def note(code, exc=None):
+    """Remember a small problem that did not stop the program: one of the
+    fixed sentences, with only the type of the error (never its message)."""
+    text = NOTE_TEXTS[code]
+    if exc is not None:
+        text += f" ({type(exc).__name__})"
     NOTES.append(f"{time.strftime('%H:%M')} {text}")
+
+
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_.<>]*$")
+
+
+def error_summary(exc, frames=4):
+    """What the Diagnostic keeps of an error: its type and the places in
+    Mapará's own code where it happened, innermost first, e.g.
+    "ValueError in render.choose_extent (line 412) < render._render (line 990)".
+    Places in other libraries and the message itself are left out."""
+    kind = type(exc).__name__
+    if not _IDENT.match(kind):
+        kind = "Error"
+    where = []
+    for fr in reversed(traceback.extract_tb(exc.__traceback__)):
+        try:
+            rel = Path(fr.filename).resolve().relative_to(PROGRAM_DIR)
+        except (ValueError, OSError):
+            continue                                   # not Mapará's code
+        if rel.suffix != ".py" or "site-packages" in rel.parts:
+            continue
+        mod = ".".join(rel.with_suffix("").parts)
+        if mod.startswith("mapara."):
+            mod = mod[len("mapara."):]
+        func = fr.name if _IDENT.match(fr.name or "") else "?"
+        if not _IDENT.match(mod):
+            continue
+        where.append(f"{mod}.{func} (line {int(fr.lineno or 0)})")
+        if len(where) == frames:
+            break
+    stamp = time.strftime("%H:%M")
+    return f"{stamp} {kind}" + (" in " + " < ".join(where) if where else "")
 
 
 def system_line():
@@ -80,6 +133,6 @@ def build(map_line, data_line, last_drawing, last_error, private=()):
              f"Data: {data_line}",
              f"Map: {map_line}",
              f"Last drawing: {last_drawing}",
-             "Last error: " + (("\n" + last_error.strip()) if last_error else "(none)"),
+             "Last error: " + (last_error.strip() if last_error else "(none)"),
              "Notes: " + (" · ".join(NOTES) if NOTES else "(none)")]
     return scrub("\n".join(lines), private)

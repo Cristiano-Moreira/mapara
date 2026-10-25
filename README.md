@@ -17,22 +17,22 @@
 <img src="docs/images/interface.jpg" height="420" alt="The Mapará interface">
 </p>
 
-> **Your records never leave your computer.** Mapará runs on your own machine and opens in your web browser, accepting connections only from that computer. Only the map layers are downloaded from the internet, once, when a region is first mapped.
+> **Your records never leave your computer.** Mapará runs on your own computer and never uploads your occurrence records. The internet is used only to download the map layers, which are kept for later maps and downloaded again if you remove them. The optional OpenStreetMap river names send the map area, never the points, to the OpenStreetMap service. The interface opens in your web browser and accepts connections only from that computer.
 
 ## What it does
 
 - **Points:** KML/KMZ and CSV (decimal or degrees-minutes-seconds, any common layout, genus/species columns and Darwin Core recognised). Group by file, genus or species, filter, draw type localities as stars, edit legend names in correct taxonomic italics, and use a table to include or exclude points and flag data problems.
 - **Map layers:** Copernicus GLO-90 and ETOPO 2022 shaded relief (or a plain map), your own elevation GeoTIFFs, HydroRIVERS rivers, lakes (Natural Earth, HydroLAKES) or the real water surface of wide rivers and lakes (JRC Global Surface Water), HydroBASINS basin emphasis, coastline and political borders, and river names along their course (Natural Earth, optionally OpenStreetMap).
 - **Layout:** coordinate frame, legend, locator map, scale bar and north arrow placed automatically in free corners, journal widths (8, 12, 17 cm), and export to PNG, TIFF, PDF and SVG with the citation written inside the file. PDF and SVG text stays editable, and SVG layers come as named groups.
-- **Reproducible:** a project file reopens a map exactly, and every exported figure comes with a record of the data layers, versions and points used, plus a Methods paragraph to adapt.
+- **Reproducible:** a project file saves the points and every setting, so the same map can be drawn again (your own elevation files are identified, not copied, and must still be on the computer). Every exported figure comes with a record of the data layers, versions and points used, plus a Methods paragraph to adapt.
 
 **What it is not.** Mapará draws occurrence maps for publication. It does not model distributions or run spatial analyses, and it does not replace checking your coordinates (its points table flags common problems, but the records are yours to verify).
 
 ## Requirements
 
 - macOS 13 or later, or Windows 10 or 11
-- Python 3.13 (the installation guides explain how to get it)
-- About 2–3 GB of free disk space, and internet access the first time a region is mapped
+- Python 3.13 (recommended, the guides explain how to get it)
+- About 2–3 GB of free disk space to start, more if you map several regions, and internet access the first time a region is mapped
 
 ## Installing
 
@@ -45,13 +45,13 @@ Download the latest version from the [**Releases**](https://github.com/Cristiano
 
 Open an [**issue**](https://github.com/Cristiano-Moreira/mapara/issues/new/choose) and choose *Report a problem* or *Suggestion*. When reporting a problem, copy the **Diagnostic** box (under the map, in *Details*) into the report. It lists versions, system and the last error, and never includes your records, coordinates, taxon names or file names.
 
-You can also say how you use Mapará in this short [**feedback form**](FORM_LINK) (a few minutes, optional).
+You can also say how you use Mapará in this short [**feedback form**](https://docs.google.com/forms/d/e/1FAIpQLSdiU-e2cgxVm_1iTe2ZkcsXJf0rKohBW4nqGCV5tCCOidsSDA/viewform) (Google Forms, a few minutes, optional).
 
 ## How to cite
 
 If you use Mapará in a publication, please cite it:
 
-> Moreira, C. R. (2026) Mapará: mapas rápidos de distribuição de peixes. Version 1.0.0. Computer software. https://doi.org/10.5281/zenodo.XXXXXXX
+> Moreira, C. R. (2026) Mapará: mapas rápidos de distribuição de peixes. Version 1.0.0rc2. Computer software. https://doi.org/10.5281/zenodo.XXXXXXX
 
 The **Cite this repository** button on this page gives the citation in other formats. Please also credit the data layers shown in your map (below).
 

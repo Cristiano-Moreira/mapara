@@ -778,14 +778,27 @@ def final_box(c, pad=0.05):
     ("tight") is measured with the text of the export resolution, which other
     fonts (e.g. on a Mac) make slightly wider or narrower than the layout, so
     a 8 cm figure came out as 7.9 or 8.05 cm. The margin (0.05 in) absorbs
-    those small differences of the text."""
+    those small differences of the text.
+    When what is drawn does not fit in the chosen width (a legend or labels
+    wider than the map can be), nothing is ever cut: the figure is saved as
+    wide as it needs and a notice says so."""
     from matplotlib.transforms import Bbox
     tb = c.fig.get_tightbbox(c.fig.canvas.get_renderer())        # inches
-    # + half a pixel: the image is cut at whole pixels, so the width rounds
-    # to the nearest pixel instead of losing one
-    target = c.args.width_cm / 2.54 + 0.5 / c.args.dpi
-    x0 = tb.x0 - pad + ((tb.width + 2 * pad) - target) / 2
-    return Bbox.from_bounds(x0, tb.y0 - pad, target, tb.height + 2 * pad)
+    target = c.args.width_cm / 2.54
+    need = tb.width + 2 * pad
+    if need > target * 1.002:
+        print(f"WARNING: The figure does not fit in {c.args.width_cm:g} cm: the "
+              f"legend or the coordinate labels are wider than the map. It was "
+              f"saved {need * 2.54:.1f} cm wide so that nothing is cut. To keep "
+              f"{c.args.width_cm:g} cm, shorten the legend text, use smaller "
+              f"text sizes or choose a wider figure.")
+        target = need
+    # raster images are cut at whole pixels: + half a pixel makes the width
+    # round to the nearest pixel instead of losing one (not for PDF and SVG)
+    raster = str(c.args.output).lower().endswith((".png", ".tif", ".tiff"))
+    width = target + (0.5 / c.args.dpi if raster else 0.0)
+    x0 = tb.x0 - pad + (need - width) / 2
+    return Bbox.from_bounds(x0, tb.y0 - pad, width, tb.height + 2 * pad)
 
 
 def draw_signature(c):
@@ -949,7 +962,7 @@ def render(args):
                   f"longest time removed (limit 1 GB)")
     except Exception as exc:  # noqa: BLE001 - tidying never stops a map
         from .diagnostic import note
-        note(f"the relief cache could not be tidied ({type(exc).__name__}: {exc})")
+        note("cache_not_tidied", exc)
     return info
 
 

@@ -131,8 +131,7 @@ def restore_and_defaults():
                         st.session_state[k] = v
             except Exception as exc:  # noqa: BLE001 - a damaged file means defaults
                 from mapara.diagnostic import note
-                note(f"the remembered settings could not be read, defaults used "
-                     f"({type(exc).__name__})")
+                note("settings_not_read", exc)
     for k, v in WIDGETS.items():
         st.session_state.setdefault(k, v)
     if st.session_state.width_preset != "custom":
@@ -150,7 +149,7 @@ def save_memory():
                                            ensure_ascii=False), encoding="utf-8")
     except Exception as exc:  # noqa: BLE001 - never stops the app
         from mapara.diagnostic import note
-        note(f"could not save the appearance settings ({type(exc).__name__})")
+        note("settings_not_saved", exc)
 
 
 def persist_settings():

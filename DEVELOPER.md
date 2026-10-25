@@ -279,6 +279,10 @@ chosen width, centred on everything drawn, with a 0.05 in margin. Before
 0.19.24 the saving measured a "tight" box again with the text of the export
 resolution, which other fonts made a little wider or narrower (an 8 cm
 figure came out 7.9 cm on macOS). `fit_final_width` makes up to four passes.
+When what is drawn is wider than the chosen width (a long legend), the
+figure is saved as wide as it needs and a WARNING says so (shown in the
+preview notices and in the Export tab): nothing is ever cut. The half pixel
+of rounding is added for PNG and TIFF only.
 Tests build file addresses with `Path.as_uri()` (never "file://" + a path,
 which Windows does not read).
 
@@ -303,8 +307,13 @@ that do not stop the program (`diagnostic.note`: appearance settings not
 saved or not read, relief cache not tidied). It never carries records,
 coordinates, the map area, taxon names (as read, grouped or written in the
 legend), point names or point-file names: `diagnostic.scrub` replaces any of
-them found in a message by a marker and writes the home folder as ~. A new
-line in the box must go through `build`, which scrubs everything.
+them found in a message by a marker and writes the home folder as ~.
+Since 1.0.0rc2 that promise holds by construction: no free text ever enters
+the box. Of an error only its type and the places in Mapará's own code are
+kept (`diagnostic.error_summary`), notes are fixed sentences
+(`diagnostic.NOTE_TEXTS`, plus the type of the error), and the map and data
+lines use only fixed words and numbers. `scrub` stays as an extra layer. A
+new line in the box must follow the same rule.
 
 ## One rule for the interface
 
@@ -318,4 +327,4 @@ every redraw caused the "vanishing selection" bugs of versions 0.10–0.11.
 2. Rebuild the manuals (`cd docs/source/manual && python3 build_all.py`, after changing the revision and its month in `docs/source/manual/edition.py`) and the installation guides (`cd docs/source/guides && python3 build_guides.py`). Both write into `docs/` and take the version from `mapara/meta.py`. In the packages they sit next to `app.py` as `MANUAL_Mapara.pdf`, `MANUAL_Mapara_EN.pdf`, `INSTALACAO_*.pdf` and `INSTALLATION_*.pdf`. Also change the version in the first line of `requirements.txt` (`tools/LEIA-ME.txt` gets it automatically).
 3. Run the tests, once in normal order and at least once in random order.
 4. Build the packages with `python3 tools/make_release.py` (writes the three zips into `dist/` and stops with an error if a package breaks the rules above), unzip them in a fresh folder and run the suite from the repository package.
-5. On GitHub, create a release with the tag `v` + version (e.g. `v0.19.24`). Zenodo then archives it and gives it a DOI.
+5. On GitHub, create a release with the tag `v` + version (e.g. `v1.0.0`). Zenodo then archives it and gives it a DOI.

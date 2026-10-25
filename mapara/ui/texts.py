@@ -50,6 +50,8 @@ T = dict(
                   "continental": "continental", "grey": "greyscale"},
     off="off", names_all="all", names_type="type localities",
     welcome_title="Welcome to MAPARÁ",
+    feedback_note=("You can also say how you use Mapará in this short "
+                   "[feedback form]({url}) (a few minutes, optional)."),
     welcome_sub="Distribution maps ready for publication, in three steps.",
     step1_t="Add your points",
     step1_d=("KML/KMZ from Google Earth or a CSV spreadsheet, in **1 · Points → "

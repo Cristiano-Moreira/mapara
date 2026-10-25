@@ -6,6 +6,7 @@ from mapara import engine as rm
 APP_DIR = Path(__file__).resolve().parents[2]   # the program folder
 STYLE_DIR = APP_DIR / "styles"
 UPLOAD_DIR = APP_DIR / ".uploads"
+FEEDBACK_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdiU-e2cgxVm_1iTe2ZkcsXJf0rKohBW4nqGCV5tCCOidsSDA/viewform"
 EXPORT_DIR = APP_DIR / "exports"
 MY_RELIEF_DIR = APP_DIR / "my_relief"      # created here, not shipped in the packages
 

@@ -32,26 +32,71 @@ def test_diagnostic_lists_versions_and_never_private_data():
     assert str(Path.home()) not in text
 
 
-def test_last_error_is_kept_and_cleaned(monkeypatch):
-    """A failed drawing: the error is in the box, with taxon names, point-file
-    names and the home folder replaced."""
+SECRETS = ["Gobio gobio", "GOBIO GOBIO", "Gobio_gobio", "Ab", "X1",
+           "MNRJ 0001", "S\u0131tio_Secreto.csv", "sítio_secreto.csv",
+           "Si\u0301tio_Secreto.csv", "BACIA SÃO JOÃO", "Pasta Secreta KML",
+           "-50.123456", "-10.654321", "-57", "-41", "-17",
+           "C:\\Users\\cristiano", "c:/users/cristiano", "/dados/pesquisa/relevo_privado.tif",
+           "Hyphessobrycon outro_projeto"]
+
+
+def test_last_error_never_carries_the_message(monkeypatch):
+    """Review of 1.0.0rc1: names in other cases, short names, coordinates,
+    the map area, Windows paths and names from another project all survived
+    the old cleaning. Now no part of the message is kept: only the type of
+    the error and the places in Mapará's code."""
     from mapara import engine
     at = new_app(["your_species.kml"])
-    taxon = sorted(set(at.session_state["points_df"]["FileLabel"]))[0]
+    msg = " ".join(SECRETS) + " point (-50.123456, -10.654321) extent=(-57, -41, -17, -1)"
 
     def boom(args):
-        raise RuntimeError(f"cannot draw {taxon} from "
-                           f"{Path.home() / 'Desktop' / 'your_species.kml'}")
+        raise RuntimeError(msg)
     monkeypatch.setattr(engine, "render", boom)
     at.session_state["preview_sig"] = "x"        # force a new drawing
     at.button[0].click().run() if not at.session_state["live_preview"] else at.run()
     text = _diag(at)
+    err = text.split("Last error: ", 1)[1].split("\n")[0]
+    assert err.split(" ", 1)[1].startswith("RuntimeError in ")
+    assert "main_area" in err or "args.run" in err
+    for word in SECRETS + ["cannot", "point (", "extent="]:
+        assert word not in text, word
+
+
+def test_a_real_error_of_the_program_leaves_no_area(tmp_path):
+    """Reviewer's case: an inverted map area makes the program's own
+    ValueError, whose message holds the four limits."""
+    at = new_app(["your_species.kml"], auto_extent=False, ext_w=-41.123456,
+                 ext_e=-57.654321, ext_s=-19.123456, ext_n=-1.654321)
+    text = _diag(at)
     assert "Last drawing: failed" in text
-    assert "RuntimeError: cannot draw <taxon> from ~" in text
-    assert "<points file>" in text and taxon not in text
+    for v in ("41.12", "57.65", "19.12", "1.654"):
+        assert v not in text, v
+    assert "Error in " in text
+
+
+def test_error_summary_keeps_only_type_and_code_places():
+    from mapara.diagnostic import error_summary
+    try:
+        raise KeyError("Gobio gobio at -50.1, -10.2 in /home/cris/secret.csv")
+    except KeyError as exc:
+        out = error_summary(exc)
+    assert "KeyError" in out and "Gobio" not in out and "secret" not in out
+    assert "-50.1" not in out
+
+
+def test_notes_are_fixed_sentences():
+    from mapara import diagnostic
+    diagnostic.NOTES.clear()
+    diagnostic.note("cache_not_tidied", OSError("/Users/cris/Gobio gobio/x.tif"))
+    text = diagnostic.build("m", "d", "ok", None)
+    assert "the relief cache could not be tidied (OSError)" in text
+    assert "Gobio" not in text and "cris" not in text
+    with pytest.raises(KeyError):
+        diagnostic.note("free text Gobio gobio")
 
 
 def test_scrub_rules():
+    """scrub() is only an extra layer now (no free text reaches the box)."""
     from mapara.diagnostic import scrub
     home = str(Path.home())
     t = scrub(f"{home}/x/Gobio gobio.csv Gobio gobio Gobio sp Ab Gobiofoo",
@@ -74,8 +119,7 @@ def test_quiet_problems_leave_a_note(tmp_path, monkeypatch, where):
         state.save_memory()
         assert "could not save the appearance settings" in " ".join(diagnostic.NOTES)
     else:
-        diagnostic.note("the remembered settings could not be read, defaults used "
-                        "(JSONDecodeError)")
+        diagnostic.note("settings_not_read", ValueError("x"))
         assert len(diagnostic.NOTES) == 1
     text = diagnostic.build("m", "d", "ok", None)
     assert "Notes: " in text and "(none)" not in text.split("Notes: ")[1]
@@ -128,4 +172,66 @@ def test_figures_have_exactly_the_chosen_width(tmp_path, width, dpi):
     run_cli(*args, "--dpi", str(dpi), "--width-cm", str(width), "--cache", tmp_path,
             "-o", pdf)
     w = float(PdfReader(pdf).pages[0].mediabox.width) / 72 * 2.54
-    assert abs(w - width) < 0.01
+    assert abs(w - width) < 0.001                  # 0.01 mm (rc1 was 0.04 mm wide)
+    svg = tmp_path / "m.svg"
+    run_cli(*args, "--dpi", str(dpi), "--width-cm", str(width), "--cache", tmp_path,
+            "-o", svg)
+    import re
+    pt = float(re.search(r'<svg[^>]* width="([0-9.]+)pt"', svg.read_text()).group(1))
+    assert abs(pt / 72 * 2.54 - width) < 0.001
+
+
+def test_welcome_screen_links_the_feedback_form():
+    from mapara.ui.config import FEEDBACK_FORM
+    at = new_app()
+    assert any(FEEDBACK_FORM in c.value for c in at.caption)
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    assert FEEDBACK_FORM in readme and "FORM_LINK" not in readme
+
+
+
+def _margins_white(png):
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(png).convert("L"))
+    return a[:, :2].min() > 245 and a[:, -2:].min() > 245
+
+
+def test_a_legend_wider_than_the_map_is_never_cut(tmp_path):
+    """Review of 1.0.0rc1: at 8 cm a long legend name was cut off together
+    with the right side of the frame. Now the figure is saved as wide as it
+    needs, with a notice, and nothing touches the edges of the image."""
+    from PIL import Image
+    from test_engine import FIX, run_cli
+    pts = tmp_path / "points.csv"
+    pts.write_text("species,lon,lat\nGobio gobio,-50,-10\n", encoding="utf-8")
+    out = tmp_path / "long.png"
+    log = run_cli("--no-relief", "--csv", pts, "--extent", "-57", "-41", "-19", "-1",
+                  "--data-dir", FIX / "natural_earth", "--width-cm", "8", "--dpi", "300",
+                  "--fontsize", "14", "--legend-fontsize", "14", "--legend", "always",
+                  "--labels", "Hyphessobrycon sp. nov. bacia do alto rio São Francisco",
+                  "--cache", tmp_path, "-o", out)
+    assert "does not fit in 8 cm" in log and "nothing is cut" in log
+    assert Image.open(out).width > round(8 / 2.54 * 300)
+    assert _margins_white(out)
+
+
+def test_a_figure_that_fits_gets_no_notice(tmp_path):
+    from test_engine import BASE, run_cli
+    out = tmp_path / "ok.png"
+    log = run_cli(*BASE, "--width-cm", "8", "--legend", "always", "--cache", tmp_path,
+                  "-o", out)
+    assert "does not fit" not in log and _margins_white(out)
+
+
+def test_the_export_tab_shows_the_notice():
+    """The notice reaches the person when exporting, not only in the preview."""
+    at = new_app(["your_species.kml"], width_preset="8", legend_fontsize=14.0,
+                 legend="always")
+    at.session_state["label::banguela"] = ("Hyphessobrycon sp. nov. bacia do alto "
+                                           "rio São Francisco e afluentes")
+    at.run()
+    btn = next(b for b in at.button if b.label == "Create file")
+    btn.click().run()
+    texts = " ".join(w.value for w in at.warning)
+    assert "does not fit in 8 cm" in texts

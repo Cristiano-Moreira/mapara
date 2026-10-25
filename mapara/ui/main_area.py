@@ -15,7 +15,7 @@ from PIL import Image
 from mapara import engine as rm
 
 from .args import build_args, run
-from .config import (APP_DIR, EXAMPLE_FILE, EXPORT_DIR, MANUAL_FILE, MANUAL_FILE_EN, PREVIEW_DPI,
+from .config import (APP_DIR, EXAMPLE_FILE, FEEDBACK_FORM, EXPORT_DIR, MANUAL_FILE, MANUAL_FILE_EN, PREVIEW_DPI,
                      STYLE_DIR, UPLOAD_DIR, WIDTH_PRESETS)
 from .data import EDIT_COLS, points_for_map, point_checks, reset_edits, set_taxon, to_kml
 from .state import TAXON_STYLE_PREFIXES, UI_ONLY, keep_valid
@@ -168,6 +168,7 @@ def welcome():
                                    width="stretch", on_click="ignore",
                                    key=f"dl_manual_{f.stem}")
         st.caption(T["example_note"])
+        st.caption(T["feedback_note"].format(url=FEEDBACK_FORM))
 
 
 def show_notices(model):
@@ -483,7 +484,8 @@ def _data_line():
     parts = []
     try:
         for kind, label in (("rivers", "HydroRIVERS"), ("lakes", "HydroLAKES")):
-            regions = sorted({i.get("region", "?") for _, i in storage.prepared(folder, kind)})
+            regions = sorted({str(i.get("region", "?")) for _, i in storage.prepared(folder, kind)
+                              if re.fullmatch(r"[a-z]{2}", str(i.get("region", "")))})
             full = storage.find_data(folder, f"{label}*.shp")
             if regions or full:
                 parts.append(f"{label} ({', '.join(regions + ['full file'] * bool(full))})")
@@ -503,20 +505,27 @@ def _data_line():
 
 def _map_line(model, n_inc, order, log):
     s = st.session_state
+    # only words from fixed lists (never anything typed or read from a file)
     src = next((ln.split(":", 1)[1].strip() for ln in log.splitlines()
                 if ln.startswith("Elevation source:")), "none")
+    if src not in ("copernicus", "etopo", "merged", "files", "none", "failed"):
+        src = "other"
+    water = s.get("water_mode") if s.get("water_mode") in T["water_opts"] else "other"
+    borders = s.get("borders") if s.get("borders") in T["borders_opts"] else "other"
     layers = [name for name, on in (
         ("rivers", s.get("show_rivers")),
-        (str(s.get("water_mode")), s.get("water_mode") not in (None, "none")),
-        (f"borders {s.get('borders')}", s.get("borders") not in (None, "none")),
+        (str(water), water not in (None, "none")),
+        (f"borders {borders}", borders not in (None, "none")),
         ("locator", s.get("show_inset")),
         ("basins", s.get("basin_shade", 0) > 0 or s.get("basin_outline")),
         ("grid lines", s.get("gridlines"))) if on]
     n_files = len(getattr(model, "paths", None) or [])
+    fmt = s.get("export_fmt")
     return (f"{n_files} point file{'s' if n_files != 1 else ''}, {len(order)} "
             f"tax{'a' if len(order) != 1 else 'on'}, {n_inc} points · relief {src}"
-            f" · {', '.join(layers) or 'no layers'} · {s.get('width_cm', 0):g} cm, "
-            f"{s.get('export_dpi', '?')} dpi, {str(s.get('export_fmt', '?')).upper()}")
+            f" · {', '.join(layers) or 'no layers'} · {float(s.get('width_cm', 0)):g} cm, "
+            f"{int(s.get('export_dpi', 0))} dpi, "
+            f"{fmt.upper() if fmt in ('png', 'tif', 'pdf', 'svg') else 'other'}")
 
 
 def diagnostic_text(model, n_inc, order, log):
@@ -621,6 +630,9 @@ def export_tab(model, pts, order):
             st.session_state.export = dict(
                 name=out.name, path=str(private), sig=now_sig,
                 record=record, record_name=rec_file.name,
+                # e.g. a figure saved wider than chosen so that nothing is cut
+                notes=[ln.replace("WARNING: ", "").strip() for ln in log.splitlines()
+                       if ln.startswith("WARNING: The figure does not fit")],
                 summary=T["export_summary"].format(
                     n=len(pts), dpi=dpi, fmt=fmt.upper(),
                     taxa=f"{len(order)} taxon" if len(order) == 1 else f"{len(order)} taxa",
@@ -648,6 +660,8 @@ def export_tab(model, pts, order):
             st.session_state.pop("export", None)       # the file was tidied away
             st.warning(T["export_expired"])
         else:
+            for n in exp.get("notes", []):
+                st.warning(n)
             mime = {"png": "image/png", "tif": "image/tiff", "pdf": "application/pdf",
                     "svg": "image/svg+xml"}[exp["name"].rsplit(".", 1)[-1]]
             # read from the file only when downloaded (never kept in memory)

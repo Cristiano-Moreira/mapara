@@ -2,7 +2,6 @@
 engine with its messages captured for the Details box."""
 import contextlib
 import io
-import time
 import traceback
 from pathlib import Path
 from types import SimpleNamespace
@@ -145,11 +144,16 @@ def run(args):
         except SystemExit as exc:
             ok = False
             print(f"\nSTOPPED: {exc}")
-            st.session_state["last_error"] = f"{time.strftime('%H:%M')} stopped: {exc}"
-        except Exception:  # noqa: BLE001
+            # the Diagnostic keeps only the kind of stop and where (never the
+            # message, which can name files or places)
+            from mapara.diagnostic import error_summary
+            st.session_state["last_error"] = error_summary(exc).replace(
+                "SystemExit", "stopped", 1)
+        except Exception as exc:  # noqa: BLE001
             ok = False
             print("\nERROR:\n" + traceback.format_exc())
-            # kept for the Diagnostic box (Details), shown without private data
-            st.session_state["last_error"] = (f"{time.strftime('%H:%M')} "
-                                              + traceback.format_exc())
+            # the Diagnostic keeps only the type of the error and the places
+            # in Mapará's code (never the message): see mapara/diagnostic.py
+            from mapara.diagnostic import error_summary
+            st.session_state["last_error"] = error_summary(exc)
     return ok, buf.getvalue()
