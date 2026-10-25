@@ -801,6 +801,29 @@ def final_box(c, pad=0.05):
     return Bbox.from_bounds(x0, tb.y0 - pad, width, tb.height + 2 * pad)
 
 
+def saved_size(c, box):
+    """The size of the file actually written (for the figure record): the
+    width chosen, the width and height saved and, for PNG and TIFF, the
+    pixels, read back from the file itself."""
+    out = {"chosen_cm": float(c.args.width_cm), "dpi": int(c.args.dpi),
+           "width_cm": box.width * 2.54, "height_cm": box.height * 2.54,
+           "enlarged": box.width * 2.54 > c.args.width_cm * 1.002, "px": None}
+    if str(c.args.output).lower().endswith((".png", ".tif", ".tiff")):
+        try:
+            from PIL import Image
+            limit, Image.MAX_IMAGE_PIXELS = Image.MAX_IMAGE_PIXELS, None
+            try:                     # only the header is read, any size is fine
+                with Image.open(c.args.output) as im:
+                    w, h = im.size
+            finally:
+                Image.MAX_IMAGE_PIXELS = limit
+            out.update(px=(w, h), width_cm=w / c.args.dpi * 2.54,
+                       height_cm=h / c.args.dpi * 2.54)
+        except Exception:  # noqa: BLE001 - the box size is kept
+            pass
+    return out
+
+
 def draw_signature(c):
     """Mapará's graphic signature (described in the manual): a short diagonal
     stroke leaving the lower-right corner of the frame. Coordinate ticks are
@@ -1016,8 +1039,9 @@ def _render(args):
     meta = citation_metadata(args.output)
     if "pil_kwargs" in meta:                     # TIFF: lossless, much smaller
         meta["pil_kwargs"]["compression"] = "tiff_lzw"
-    c.fig.savefig(args.output, dpi=args.dpi, bbox_inches=final_box(c), **meta)
+    box = final_box(c)
+    c.fig.savefig(args.output, dpi=args.dpi, bbox_inches=box, **meta)
     print(f"Saved {args.output}")
     return {"extent": tuple(c.extent), "inside": len(c.inside),
             "outside": len(c.pts) - len(c.inside), "used": c.used,
-            "relief_failed": c.relief_failed}
+            "relief_failed": c.relief_failed, "figure": saved_size(c, box)}

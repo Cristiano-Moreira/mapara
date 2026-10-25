@@ -311,6 +311,22 @@ def _publish(private, out, record, rec_file):
                 pass
 
 
+def _size_lines(out, fmt, dpi, fig):
+    """The figure's size as saved (from the drawing itself, never the setting
+    alone): a figure enlarged so that nothing is cut says so."""
+    if not fig:
+        return [f"  file: {out.name} ({fmt.upper()}, {dpi} dpi, "
+                f"{st.session_state.width_cm:g} cm wide)"]
+    px = f", {fig['px'][0]} × {fig['px'][1]} px" if fig.get("px") else ""
+    lines = [f"  file: {out.name} ({fmt.upper()}, {dpi} dpi, "
+             f"{fig['width_cm']:.2f} × {fig['height_cm']:.2f} cm{px})"]
+    if fig.get("enlarged"):
+        lines.append(f"  width chosen: {fig['chosen_cm']:g} cm. The legend or the "
+                     f"coordinate labels did not fit, so the figure was saved wider "
+                     f"and nothing was cut.")
+    return lines
+
+
 def export_record(model, args, info, out, fmt, dpi, sha256=None):
     """A plain-text record kept next to the exported figure. Every category of
     points and every data source comes from the completed drawing (info),
@@ -334,8 +350,7 @@ def export_record(model, args, info, out, fmt, dpi, sha256=None):
     lines = [f"MAPARÁ - record of {out.name}",
              f"Created {time.strftime('%Y-%m-%d %H:%M')} with {pv.app_line()}", "",
              "FIGURE",
-             f"  file: {out.name} ({fmt.upper()}, {dpi} dpi, "
-             f"{st.session_state.width_cm:g} cm wide)",
+             *_size_lines(out, fmt, dpi, info.get("figure")),
              *([f"  SHA-256 of the figure file: {sha256}"] if sha256 else []),
              f"  map area: {w:g} to {e:g} longitude, {s:g} to {n:g} latitude",
              "  taxa: " + ("; ".join(f"{t} ({int((drawn['Taxon'] == t).sum())} points)"
@@ -416,6 +431,11 @@ def preview_tab(model, pts, order, n_inc):
             st.session_state.preview_ok = ok
             st.session_state.preview_log = log
             st.session_state.preview_png = preview.read_bytes() if ok else None
+            # a figure the drawing had to make wider (nothing cut) also needs
+            # more memory when exported: the export estimate uses this ratio
+            fig = (st.session_state.get("last_render") or {}).get("figure") if ok else None
+            st.session_state.preview_widen = (
+                fig["width_cm"] / fig["chosen_cm"] if fig and fig["enlarged"] else 1.0)
             st.session_state.preview_dpi = prev_dpi
         if st.session_state.get("preview_sig") not in (None, sig):
             st.caption(T["stale"])
@@ -601,7 +621,7 @@ def export_tab(model, pts, order):
     # before creating: will it fit in this computer's memory? Estimated from
     # the current settings (area, points, margins), not from the last preview
     from mapara import memory
-    need = memory.export_mb_for(now)
+    need = memory.export_mb_for(now) * float(st.session_state.get("preview_widen", 1.0))
     safe = memory.safe_mb()
     too_big = safe is not None and need > safe and fmt in ("png", "tif")
     if too_big:

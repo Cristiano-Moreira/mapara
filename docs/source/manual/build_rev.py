@@ -326,7 +326,7 @@ P.append(sec("s21", "Pré-visualização e avisos", f"""
 """))
 # ------------------------------------------------------------------ p22
 P.append(sec("s22", "Exportar: tamanho e formato", f"""
-{fig(22, 42, "Parte superior de Export: largura, nome do arquivo, formato, resolução e referência do programa.", "wide")}
+{fig(22, 42, "Parte superior de Export: largura, nome do arquivo, formato, resolução e referência do programa.", "wide", width=370)}
 <table class="t2"><colgroup><col style="width:16%"><col></colgroup>
 <tr><th>Formato</th><th>Uso</th></tr>
 <tr><td>PNG</td><td>Imagem raster, prática para conferência e muitas submissões.</td></tr>
@@ -334,7 +334,7 @@ P.append(sec("s22", "Exportar: tamanho e formato", f"""
 <tr><td>PDF / SVG</td><td>Mantêm elementos como textos, símbolos e linhas em forma vetorial. O fundo de relevo continua rasterizado.</td></tr></table>
 <p>Escolha a <b>largura final</b> conforme o destino: 8, 12 ou 17 cm são opções prontas, não padrões universais de todas as revistas. Há também largura personalizada. Confira a figura no tamanho em que será publicada.</p>
 <p><b>600 dpi</b> é um ponto de partida para mapas com relevo. Siga a exigência da revista. Mais DPI aumenta o número de pixels, mas não cria informação geográfica ausente nos dados. Para figuras só com linhas, 1200 dpi é uma opção. A qualidade máxima e 2400 dpi, disponíveis nos ajustes avançados, podem aumentar muito o tempo e a memória necessários.</p>
-<p><b>PDF</b> e <b>SVG</b> mantêm textos, símbolos e linhas como vetores, o que preserva sua nitidez em qualquer ampliação. O fundo de relevo continua raster e não ganha resolução por estar em PDF. Se a revista exige especificamente um arquivo raster (TIFF ou PNG) com certa resolução, o PDF não atende essa exigência. No SVG, cada parte do mapa (relevo, rios, lagos, limites, pontos de cada táxon, legenda) forma um grupo com nome, o que facilita a edição no Illustrator ou no Inkscape. No PDF e no SVG os textos continuam editáveis.</p>
+<p><b>PDF</b> e <b>SVG</b> mantêm textos, símbolos e linhas como vetores, o que preserva sua nitidez em qualquer ampliação. O fundo de relevo continua raster e não ganha resolução por estar em PDF. Se a revista exige especificamente um arquivo raster (TIFF ou PNG) com certa resolução, o PDF não atende essa exigência. Se a legenda ou os rótulos não couberem na largura escolhida, o Mapará salva a figura mais larga e mostra um aviso. O registro da figura informa a largura escolhida e a largura salva. Para manter a largura desejada, encurte o texto ou reduza seu tamanho e exporte de novo. No SVG, cada parte do mapa (relevo, rios, lagos, limites, pontos de cada táxon, legenda) forma um grupo com nome, o que facilita a edição no Illustrator ou no Inkscape. No PDF e no SVG os textos continuam editáveis.</p>
 {box("<b>Aviso de memória.</b> Antes de criar um PNG ou TIFF, o Mapará estima a memória que a exportação vai usar. Se for demais para o computador, avisa e sugere uma resolução ou largura menores, ou PDF. Só segue se você marcar <i>Create it anyway</i>.")}
 """))
 # ------------------------------------------------------------------ p23

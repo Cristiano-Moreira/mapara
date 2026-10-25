@@ -282,7 +282,10 @@ figure came out 7.9 cm on macOS). `fit_final_width` makes up to four passes.
 When what is drawn is wider than the chosen width (a long legend), the
 figure is saved as wide as it needs and a WARNING says so (shown in the
 preview notices and in the Export tab): nothing is ever cut. The half pixel
-of rounding is added for PNG and TIFF only.
+of rounding is added for PNG and TIFF only. The drawing returns the size actually saved
+(`render.saved_size`: chosen and saved width, height, pixels read back from
+PNG and TIFF, enlarged or not); the figure record uses it, and the export's
+memory estimate is scaled by the widening seen in the last preview.
 Tests build file addresses with `Path.as_uri()` (never "file://" + a path,
 which Windows does not read).
 

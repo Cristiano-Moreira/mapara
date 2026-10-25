@@ -235,3 +235,38 @@ def test_the_export_tab_shows_the_notice():
     btn.click().run()
     texts = " ".join(w.value for w in at.warning)
     assert "does not fit in 8 cm" in texts
+
+
+def _export(at):
+    next(b for b in at.button if b.label == "Create file").click().run()
+    return at.session_state["export"]
+
+
+def test_the_record_gives_the_size_of_the_file_saved():
+    """Review of 1.0.0rc2: an enlarged figure (14.8 cm instead of 8) was
+    recorded as "8 cm wide". The record now gives what was saved, read from
+    the file, and says the figure was enlarged; a normal one stays at 8 cm."""
+    from PIL import Image
+    at = new_app(["your_species.kml"], width_preset="8", legend_fontsize=14.0,
+                 legend="always", export_dpi=300)
+    at.session_state["label::banguela"] = ("Hyphessobrycon sp. nov. bacia do alto "
+                                           "rio São Francisco e afluentes")
+    at.run()
+    assert at.session_state["preview_widen"] > 1.5          # the estimate follows
+    exp = _export(at)
+    w, h = Image.open(exp["path"]).size
+    rec = exp["record"]
+    assert f"{w} × {h} px" in rec
+    assert f"{w / 300 * 2.54:.2f} × {h / 300 * 2.54:.2f} cm" in rec
+    assert "width chosen: 8 cm" in rec and "nothing was cut" in rec
+    assert "8 cm wide" not in rec
+
+    from conftest import session_file
+    session_file().unlink(missing_ok=True)        # a fresh session, default legend
+    at2 = new_app(["your_species.kml"], width_preset="8", export_dpi=300)
+    exp2 = _export(at2)
+    w2, _ = Image.open(exp2["path"]).size
+    assert w2 == round(8 / 2.54 * 300)
+    assert f"{w2 / 300 * 2.54:.2f} × " in exp2["record"] and "8.00 × " in exp2["record"]
+    assert "width chosen" not in exp2["record"]
+    assert at2.session_state["preview_widen"] == 1.0
