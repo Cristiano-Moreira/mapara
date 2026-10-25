@@ -224,6 +224,27 @@ def record_path(out):
     return out.with_name(f"{out.stem}_{out.suffix.lstrip('.').lower()}_record.txt")
 
 
+_NOT_LAYOUT = ("output", "dpi", "auto_dpi", "max_quality")
+
+
+def _layout_sig(args):
+    """What decides the figure's layout (text, sizes, area, width...), not the
+    resolution or the file name: a preview and an export with the same layout
+    have the same proportions."""
+    return hashlib.md5(json.dumps({k: v for k, v in vars(args).items()
+                                   if k not in _NOT_LAYOUT},
+                                  sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _widen_for(args):
+    """How much wider than chosen the last preview had to be, if that preview
+    has exactly this layout. Otherwise unknown: 1 (no enlargement assumed)."""
+    s = st.session_state
+    if s.get("preview_layout") and s.get("preview_layout") == _layout_sig(args):
+        return float(s.get("preview_widen", 1.0))
+    return 1.0
+
+
 def _dem_stamp(args):
     """Own elevation files as they are now (path, size, date): a file replaced
     at the same path redraws the preview and marks a created file as old."""
@@ -436,6 +457,9 @@ def preview_tab(model, pts, order, n_inc):
             fig = (st.session_state.get("last_render") or {}).get("figure") if ok else None
             st.session_state.preview_widen = (
                 fig["width_cm"] / fig["chosen_cm"] if fig and fig["enlarged"] else 1.0)
+            # the layout it belongs to: used only while nothing that moves the
+            # layout has changed (resolution and file name do not)
+            st.session_state.preview_layout = _layout_sig(args) if ok else None
             st.session_state.preview_dpi = prev_dpi
         if st.session_state.get("preview_sig") not in (None, sig):
             st.caption(T["stale"])
@@ -619,9 +643,12 @@ def export_tab(model, pts, order):
                            + _dem_stamp(now)).encode()
                           ).hexdigest()
     # before creating: will it fit in this computer's memory? Estimated from
-    # the current settings (area, points, margins), not from the last preview
+    # the current settings (area, points, margins). Only the image part grows
+    # when the last preview, if it has this very layout, had to be wider than
+    # chosen (a long legend); a preview of another layout is never used
     from mapara import memory
-    need = memory.export_mb_for(now) * float(st.session_state.get("preview_widen", 1.0))
+    need = memory.export_mb_for(now)
+    need = memory.BASE_MB + (need - memory.BASE_MB) * _widen_for(now)
     safe = memory.safe_mb()
     too_big = safe is not None and need > safe and fmt in ("png", "tif")
     if too_big:

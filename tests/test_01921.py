@@ -270,3 +270,30 @@ def test_the_record_gives_the_size_of_the_file_saved():
     assert f"{w2 / 300 * 2.54:.2f} × " in exp2["record"] and "8.00 × " in exp2["record"]
     assert "width chosen" not in exp2["record"]
     assert at2.session_state["preview_widen"] == 1.0
+
+
+def test_memory_widening_belongs_to_its_own_layout(monkeypatch):
+    """Review of 1.0.0rc3: with Live preview off, the widening of an older
+    preview was applied to a changed layout (and a new widening was missed).
+    Now it counts only while the preview has this very layout. Simulated
+    numbers: 1000 MB for the export, 1500 MB allowed."""
+    from mapara import memory
+    monkeypatch.setattr(memory, "export_mb_for", lambda args: 1000.0)
+    monkeypatch.setattr(memory, "safe_mb", lambda: 1500.0)
+    long_ = "Hyphessobrycon sp. nov. bacia do alto rio São Francisco e afluentes"
+
+    def warned(at):
+        return any("GB of memory" in w.value or "memory" in w.value.lower()
+                   for w in at.warning)
+    at = new_app(["your_species.kml"], width_preset="8", legend_fontsize=14.0,
+                 legend="always", export_dpi=300)
+    assert not warned(at)                                    # short legend, fits
+    at.toggle(key="live_preview").set_value(False).run()
+    at.session_state["label::banguela"] = long_
+    at.run()
+    assert not warned(at)            # not drawn yet: no widening known for it
+    next(b for b in at.button if b.label == "Redraw now").click().run()
+    assert at.session_state["preview_widen"] > 1.5 and warned(at)
+    at.session_state["label::banguela"] = "banguela"
+    at.run()
+    assert not warned(at)            # the old widening is not used any more

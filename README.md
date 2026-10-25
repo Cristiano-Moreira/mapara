@@ -51,7 +51,7 @@ You can also say how you use Mapará in this short [**feedback form**](https://d
 
 If you use Mapará in a publication, please cite it:
 
-> Moreira, C. R. (2026) Mapará: mapas rápidos de distribuição de peixes. Version 1.0.0rc3. Computer software. https://doi.org/10.5281/zenodo.XXXXXXX
+> Moreira, C. R. (2026) Mapará: mapas rápidos de distribuição de peixes. Version 1.0.0rc4. Computer software. https://doi.org/10.5281/zenodo.XXXXXXX
 
 The **Cite this repository** button on this page gives the citation in other formats. Please also credit the data layers shown in your map (below).
 

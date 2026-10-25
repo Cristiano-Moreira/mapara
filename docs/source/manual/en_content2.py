@@ -99,7 +99,7 @@ P.append(sec("s21", "Preview and notices", f"""
 {box("A figure can be generated even without some requested layer. The absence of a fatal error does not confirm that all the desired datasets were drawn.")}
 """))
 P.append(sec("s22", "Exporting: size and format", f"""
-{fig(22, 42, "Top of Export: width, file name, format, resolution and the program reference.", "wide", width=370)}
+{fig(22, 42, "Top of Export: width, file name, format, resolution and the program reference.", "wide", width=345)}
 <table class="t2"><colgroup><col style="width:16%"><col></colgroup>
 <tr><th>Format</th><th>Use</th></tr>
 <tr><td>PNG</td><td>Raster image, practical for checking and many submissions.</td></tr>
@@ -107,7 +107,8 @@ P.append(sec("s22", "Exporting: size and format", f"""
 <tr><td>PDF / SVG</td><td>Keep elements such as text, symbols and lines in vector form. The relief background remains rasterised.</td></tr></table>
 <p>Choose the <b>final width</b> according to the destination. 8, 12 or 17 cm are preset options, not universal standards of all journals. There is also a custom width. Check the figure at the size at which it will be published.</p>
 <p><b>600 dpi</b> is a starting point for maps with relief. Follow the journal's requirement. More DPI increases the number of pixels but does not create geographic information that is absent from the data. For figures with lines only, 1200 dpi is an option. Maximum quality and 2400 dpi, available in the advanced settings, can greatly increase the time and memory needed.</p>
-<p><b>PDF</b> and <b>SVG</b> keep text, symbols and lines as vectors, which preserves their sharpness at any magnification. The relief background remains raster and does not gain resolution by being in a PDF. If a journal specifically requires a raster file (TIFF or PNG) at a given resolution, a PDF does not meet that requirement. If the legend or the labels do not fit in the chosen width, Mapará saves a wider figure and shows a notice. The figure record gives the chosen width and the width saved. To keep the width you want, shorten the text or reduce its size and export again. In the SVG, each part of the map (relief, rivers, lakes, boundaries, the points of each taxon, legend) forms a named group, which makes editing in Illustrator or Inkscape easier. In the PDF and the SVG the text remains editable.</p>
+<p><b>PDF</b> and <b>SVG</b> keep text, symbols and lines as vectors, which preserves their sharpness at any magnification. The relief background remains raster and does not gain resolution by being in a PDF. If a journal specifically requires a raster file (TIFF or PNG) at a given resolution, a PDF does not meet that requirement. In the SVG, each part of the map (relief, rivers, lakes, boundaries, the points of each taxon, legend) forms a named group, which makes editing in Illustrator or Inkscape easier. In the PDF and the SVG the text remains editable.</p>
+<p>If the legend or the labels do not fit in the chosen width, Mapará saves a wider figure and shows a notice. The figure record gives the chosen width and the width saved. To keep the width you want, shorten the text or reduce its size and export again.</p>
 {box("<b>Memory notice.</b> Before creating a PNG or TIFF, Mapará estimates the memory the export will use. If it is too much for the computer, it warns you and suggests a lower resolution or width, or PDF. It only proceeds if you tick <i>Create it anyway</i>.")}
 """))
 P.append(sec("s23", "Creating, checking and archiving", f"""

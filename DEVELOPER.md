@@ -284,8 +284,11 @@ figure is saved as wide as it needs and a WARNING says so (shown in the
 preview notices and in the Export tab): nothing is ever cut. The half pixel
 of rounding is added for PNG and TIFF only. The drawing returns the size actually saved
 (`render.saved_size`: chosen and saved width, height, pixels read back from
-PNG and TIFF, enlarged or not); the figure record uses it, and the export's
-memory estimate is scaled by the widening seen in the last preview.
+PNG and TIFF, enlarged or not); the figure record uses it. The export's
+memory estimate scales its image part (not the program's base) by the
+widening seen in the last preview, and only while that preview has the same
+layout (`main_area._layout_sig`: every setting except resolution and file
+name); otherwise no widening is assumed.
 Tests build file addresses with `Path.as_uri()` (never "file://" + a path,
 which Windows does not read).
 
