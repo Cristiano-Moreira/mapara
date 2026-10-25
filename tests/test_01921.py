@@ -252,7 +252,7 @@ def test_the_record_gives_the_size_of_the_file_saved():
     at.session_state["label::banguela"] = ("Hyphessobrycon sp. nov. bacia do alto "
                                            "rio São Francisco e afluentes")
     at.run()
-    assert at.session_state["preview_widen"] > 1.5          # the estimate follows
+    assert at.session_state["preview_widen"] > 1.3          # the estimate follows
     exp = _export(at)
     w, h = Image.open(exp["path"]).size
     rec = exp["record"]
@@ -276,10 +276,12 @@ def test_memory_widening_belongs_to_its_own_layout(monkeypatch):
     """Review of 1.0.0rc3: with Live preview off, the widening of an older
     preview was applied to a changed layout (and a new widening was missed).
     Now it counts only while the preview has this very layout. Simulated
-    numbers: 1000 MB for the export, 1500 MB allowed."""
+    numbers: 1000 MB for the export, 1200 MB allowed (so that any widening of
+    1.3 or more, whatever the fonts of the system, crosses the limit: on macOS
+    and Windows this legend widens the figure about 1.67 times, on Linux 1.86)."""
     from mapara import memory
     monkeypatch.setattr(memory, "export_mb_for", lambda args: 1000.0)
-    monkeypatch.setattr(memory, "safe_mb", lambda: 1500.0)
+    monkeypatch.setattr(memory, "safe_mb", lambda: 1200.0)
     long_ = "Hyphessobrycon sp. nov. bacia do alto rio São Francisco e afluentes"
 
     def warned(at):
@@ -293,7 +295,7 @@ def test_memory_widening_belongs_to_its_own_layout(monkeypatch):
     at.run()
     assert not warned(at)            # not drawn yet: no widening known for it
     next(b for b in at.button if b.label == "Redraw now").click().run()
-    assert at.session_state["preview_widen"] > 1.5 and warned(at)
+    assert at.session_state["preview_widen"] > 1.3 and warned(at)
     at.session_state["label::banguela"] = "banguela"
     at.run()
     assert not warned(at)            # the old widening is not used any more

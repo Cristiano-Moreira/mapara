@@ -106,7 +106,7 @@ P.append(sec("s8", "Grouping and filtering", f"""
 <p>Open the CSV, check the species field in Columns, select <b>species</b> in Group by and examine the legend and the table. If all rows end up in one unexpected group, review the chosen column before changing colours and symbols.</p>
 """))
 P.append(sec("s9", "Taxon appearance", f"""
-{fig(5, 10, "Colour panel of a taxon.", "side")}
+{fig(5, 10, "Taxa: colour, symbol and size of a taxon, and default colours.", "side")}
 <p>In <b>Taxa</b>, adjust the displayed name, colour, symbol and size of each entry. Click the coloured square to open the palette. <b>Custom colour</b> lets you choose another colour.</p>
 <p>The options <b>colour-blind safe</b> and <b>greyscale</b> define the automatic colours. The first favours distinction between colours and the second uses shades of grey. The colour palette has eight colours and the greyscale palette has four, so up to <b>8 taxa</b> (4 in greyscale) receive different colours. This does not guarantee good visual distinction, because small symbols, coloured backgrounds, overlapping points and differences in colour vision can make reading difficult. Beyond these limits, the colours repeat, so combine colours and symbols and check the figure at its final size.</p>
 <p>Changing the palette affects the taxa that still use automatic colours. <b>Clear hand-picked colours</b> removes colours chosen manually, so those entries return to the palette.</p>
@@ -130,7 +130,7 @@ P.append(sec("s10", "Type localities and names", f"""
 <p>When you reimport a CSV exported by Mapará, the star column preserves the graphic choice.</p>
 """))
 P.append(sec("s11", "Checking the points table", f"""
-{fig(7, 14, "Points table: each row is a record, and the editable columns control how it is presented.", "wide")}
+{fig(7, 14, "Points table: each row is a record, and the editable columns control how it is presented.", "wide", width=330)}
 <table class="t2"><colgroup><col style="width:30%"><col></colgroup>
 <tr><th>Control</th><th>Effect</th></tr>
 <tr><td>Include</td><td>Includes or excludes the record from this map.</td></tr>

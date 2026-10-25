@@ -88,18 +88,18 @@ P.append(sec("s20", "Legend, locator map and scale", f"""
 {box("The scale is valid for the mean latitude of the map. In maps with a large north to south extent, distortions vary along the figure.")}
 """))
 P.append(sec("s21", "Preview and notices", f"""
-{fig(20, 38, "Preview: Live preview, Redraw now, Zoom and Fit.", "wide")}
+{fig(20, 38, "Preview: Live preview, Redraw now, Zoom and Fit.", "wide", width=430)}
 <ul>
 <li><b>Live preview</b> redraws after changes. Turn it off to make several adjustments before clicking <b>Redraw now</b>. If your computer is slow, leave it off: the map is redrawn only when you ask.</li>
 <li><b>Zoom</b> enlarges the view in the window and <b>Fit</b> adjusts its width. These actions do not replace the choice of export size.</li>
 <li>The preview is computed at a lower resolution than the export. Use it for composition and checking, but also examine the final file.</li>
 </ul>
-{fig(21, 40, "Below the map: status, notice box and Details. The example shows an unavailable lakes layer.", "center", width=320)}
-<p>Open the notices to see rejected rows, missing layers and points outside the area. In <b>Details</b>, find information such as the relief source, the computed grid and the layers read. If you need help, send the Mapará version and the text of the notice, along with the action that led to the problem.</p>
+{fig(21, 40, "Below the map: status, notice box and Details, with the Diagnostic box at the end. The example shows points possibly hidden under other symbols.", "side", width=195)}
+<p>Open the notices to see rejected rows, missing layers and points outside the area. In <b>Details</b>, find information such as the relief source, the computed grid and the layers read. If you need help, copy the Diagnostic box at the end of Details and send it with a description of the problem.</p>
 {box("A figure can be generated even without some requested layer. The absence of a fatal error does not confirm that all the desired datasets were drawn.")}
 """))
 P.append(sec("s22", "Exporting: size and format", f"""
-{fig(22, 42, "Top of Export: width, file name, format, resolution and the program reference.", "wide", width=345)}
+{fig(22, 42, "Top of Export: width, file name, format, resolution and the program reference.", "wide", width=300)}
 <table class="t2"><colgroup><col style="width:16%"><col></colgroup>
 <tr><th>Format</th><th>Use</th></tr>
 <tr><td>PNG</td><td>Raster image, practical for checking and many submissions.</td></tr>
@@ -112,7 +112,7 @@ P.append(sec("s22", "Exporting: size and format", f"""
 {box("<b>Memory notice.</b> Before creating a PNG or TIFF, Mapará estimates the memory the export will use. If it is too much for the computer, it warns you and suggests a lower resolution or width, or PDF. It only proceeds if you tick <i>Create it anyway</i>.")}
 """))
 P.append(sec("s23", "Creating, checking and archiving", f"""
-{fig(23, "c22", "Export: Methods text and references (enlarged extract of the Export tab).", "center", width=430)}
+{fig(23, "c22", "Export: Methods text and references (enlarged extract of the Export tab).", "center", width=265)}
 <ol>
 <li>Type a name in <b>File name</b>. A new export with the same name may replace the previous copy in exports. Use distinct names for versions you want to keep.</li>
 <li>Click <b>Create file</b> and wait. Read the confirmation and any memory or writing notices.</li>

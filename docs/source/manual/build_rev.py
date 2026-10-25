@@ -145,7 +145,7 @@ P.append(sec("s8", "Agrupar e filtrar", f"""
 """))
 # ------------------------------------------------------------------ p9
 P.append(sec("s9", "Aparência dos táxons", f"""
-{fig(5, 10, "Painel de cor de um táxon.", "side")}
+{fig(5, 10, "Taxa: cor, símbolo e tamanho de um táxon e cores padrão.", "side")}
 <p>Em <b>Taxa</b>, ajuste o nome exibido, a cor, o símbolo e o tamanho de cada entrada. Clique no quadrado colorido para abrir a paleta. <b>Custom colour</b> permite escolher outra cor.</p>
 <p>As opções <b>colour-blind safe</b> e <b>greyscale</b> definem as cores automáticas. A primeira favorece a distinção entre cores e a segunda usa tons de cinza. A paleta colorida tem oito cores e a de tons de cinza tem quatro. Assim, até <b>8 táxons</b> (4 em tons de cinza) recebem cores diferentes. Isso não garante boa distinção visual, pois símbolos pequenos, fundos coloridos, pontos sobrepostos e diferenças na visão de cores podem dificultar a leitura. Acima desses limites, as cores se repetem, então combine cores e símbolos e confira a figura no tamanho final.</p>
 <p>Mudar a paleta afeta os táxons que ainda usam cores automáticas. <b>Clear hand-picked colours</b> remove as cores escolhidas manualmente, fazendo essas entradas voltarem à paleta.</p>
@@ -171,7 +171,7 @@ P.append(sec("s10", "Localidades-tipo e nomes", f"""
 """))
 # ------------------------------------------------------------------ p11
 P.append(sec("s11", "Conferir a tabela de pontos", f"""
-{fig(7, 14, "Points table: cada linha representa um registro, e as colunas editáveis controlam sua apresentação.", "wide")}
+{fig(7, 14, "Points table: cada linha representa um registro, e as colunas editáveis controlam sua apresentação.", "wide", width=330)}
 <table class="t2"><colgroup><col style="width:30%"><col></colgroup>
 <tr><th>Controle</th><th>Efeito</th></tr>
 <tr><td>Include</td><td>Inclui ou exclui o registro deste mapa.</td></tr>
@@ -314,19 +314,19 @@ P.append(sec("s20", "Legenda, localização e escala", f"""
 """))
 # ------------------------------------------------------------------ p21
 P.append(sec("s21", "Pré-visualização e avisos", f"""
-{fig(20, 38, "Preview: Live preview, Redraw now, Zoom e Fit.", "wide")}
+{fig(20, 38, "Preview: Live preview, Redraw now, Zoom e Fit.", "wide", width=430)}
 <ul>
 <li><b>Live preview</b> redesenha após mudanças. Desligue-o para fazer vários ajustes antes de clicar em <b>Redraw now</b>. Se o seu computador for lento, deixe-o desligado: o mapa só é redesenhado quando você pedir.</li>
 <li><b>Zoom</b> amplia a visualização na janela e <b>Fit</b> ajusta sua largura. Essas ações não substituem a escolha do tamanho de exportação.</li>
 <li>A prévia é calculada em resolução menor que a exportação. Use-a para composição e conferência, mas examine também o arquivo final.</li>
 </ul>
-{fig(21, 40, "Abaixo do mapa: status, caixa de avisos e Details. O exemplo mostra uma camada de lagos indisponível.", "center", width=320)}
-<p>Abra os avisos para ver linhas recusadas, camadas ausentes e pontos fora da área. Em <b>Details</b>, consulte informações como fonte do relevo, grade calculada e camadas lidas. Se precisar de ajuda, envie a versão do Mapará e o texto do aviso, além da ação que levou ao problema.</p>
+{fig(21, 40, "Abaixo do mapa: status, caixa de avisos e Details, com o quadro Diagnostic no fim. O exemplo mostra pontos possivelmente escondidos sob outros símbolos.", "side", width=195)}
+<p>Abra os avisos para ver linhas recusadas, camadas ausentes e pontos fora da área. Em <b>Details</b>, consulte informações como fonte do relevo, grade calculada e camadas lidas. Se precisar de ajuda, copie o quadro Diagnostic, no fim de Details, e envie junto com a descrição do problema.</p>
 {box("Uma figura pode ser gerada mesmo sem alguma camada solicitada. A ausência de erro fatal não confirma que todas as bases desejadas foram desenhadas.")}
 """))
 # ------------------------------------------------------------------ p22
 P.append(sec("s22", "Exportar: tamanho e formato", f"""
-{fig(22, 42, "Parte superior de Export: largura, nome do arquivo, formato, resolução e referência do programa.", "wide", width=345)}
+{fig(22, 42, "Parte superior de Export: largura, nome do arquivo, formato, resolução e referência do programa.", "wide", width=300)}
 <table class="t2"><colgroup><col style="width:16%"><col></colgroup>
 <tr><th>Formato</th><th>Uso</th></tr>
 <tr><td>PNG</td><td>Imagem raster, prática para conferência e muitas submissões.</td></tr>
@@ -340,7 +340,7 @@ P.append(sec("s22", "Exportar: tamanho e formato", f"""
 """))
 # ------------------------------------------------------------------ p23
 P.append(sec("s23", "Criar, conferir e arquivar", f"""
-{fig(23, "c22", "Export: texto de Métodos e referências (trecho ampliado da aba Export).", "center", width=430)}
+{fig(23, "c22", "Export: texto de Métodos e referências (trecho ampliado da aba Export).", "center", width=265)}
 <ol>
 <li>Digite um nome em <b>File name</b>. Uma nova exportação com o mesmo nome pode substituir a cópia anterior em exports. Use nomes distintos para versões que deseja conservar.</li>
 <li>Clique em <b>Create file</b> e aguarde. Leia a confirmação e eventuais avisos de memória ou gravação.</li>
