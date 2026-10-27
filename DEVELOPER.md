@@ -321,6 +321,15 @@ kept (`diagnostic.error_summary`), notes are fixed sentences
 lines use only fixed words and numbers. `scrub` stays as an extra layer. A
 new line in the box must follow the same rule.
 
+## Manual buttons on the welcome screen
+
+Since 1.0.0rc6 the two manual buttons open the PDF already in the Mapará
+folder with the computer's own reader (`main_area.open_file`: `os.startfile`
+on Windows, `open` on macOS, `xdg-open` elsewhere). This works because the
+server runs on the same computer as the browser. Only the two manuals can be
+opened this way. If the system cannot open them, the manual is offered as a
+download instead.
+
 ## One rule for the interface
 
 During a redraw, code never overwrites the value of a widget. Use

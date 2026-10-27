@@ -108,9 +108,34 @@ def test_welcome_screen_offers_both_manuals(tmp_path, monkeypatch):
     en.write_bytes(b"%PDF-en")
     monkeypatch.setattr(main_area, "MANUAL_FILE", pt)
     monkeypatch.setattr(main_area, "MANUAL_FILE_EN", en)
+    opened = []
+    monkeypatch.setattr(main_area, "open_file", lambda p: opened.append(p))
     at = new_app()
-    labels = [e.proto.label for e in at.get("download_button")]
+    labels = [b.label for b in at.button]
     assert "Manual (Português)" in labels and "Manual (English)" in labels
+    # since 1.0: the manual is opened from the Mapará folder, not downloaded
+    next(b for b in at.button if b.label == "Manual (English)").click().run()
+    assert opened == [str(en)]
+    assert not [e for e in at.get("download_button") if "Manual" in e.proto.label]
+
+
+@pytest.mark.usefixtures("clean_app")
+def test_a_manual_that_cannot_be_opened_is_offered_as_download(tmp_path, monkeypatch):
+    from mapara.ui import main_area
+    pt, en = tmp_path / "MANUAL_Mapara.pdf", tmp_path / "MANUAL_Mapara_EN.pdf"
+    pt.write_bytes(b"%PDF-pt")
+    en.write_bytes(b"%PDF-en")
+    monkeypatch.setattr(main_area, "MANUAL_FILE", pt)
+    monkeypatch.setattr(main_area, "MANUAL_FILE_EN", en)
+
+    def fail(p):
+        raise OSError("no PDF reader")
+    monkeypatch.setattr(main_area, "open_file", fail)
+    at = new_app()
+    next(b for b in at.button if b.label == "Manual (Português)").click().run()
+    assert any("could not be opened" in c.value for c in at.caption)
+    assert [e.proto.label for e in at.get("download_button")
+            if "Manual" in e.proto.label] == ["Manual (Português)"]
 
 
 # ---------------------------------------------------------------- exports

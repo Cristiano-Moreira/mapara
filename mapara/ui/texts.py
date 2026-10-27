@@ -71,6 +71,8 @@ T = dict(
     try_example2="Try with two species (KML)",
     manual_btn_pt="Manual (Português)",
     manual_btn_en="Manual (English)",
+    manual_not_opened=("The manual could not be opened on this computer. "
+                       "Download it here:"),
     notices="{n} notice(s)",
     tab_points="1 · Points", tab_map="2 · Map", tab_layout="3 · Layout",
     tab_data="4 · Data",

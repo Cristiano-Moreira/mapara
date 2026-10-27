@@ -162,13 +162,45 @@ def welcome():
                   disabled=not example2.exists(), width="stretch")
         for label, f in ((T["manual_btn_pt"], MANUAL_FILE),
                          (T["manual_btn_en"], MANUAL_FILE_EN)):
-            if f.exists():             # read only when clicked, never on every redraw
+            if not f.exists():
+                continue
+            # the manual already sits in the Mapará folder of this very
+            # computer: it is opened there, in the usual PDF reader
+            c3.button(label, on_click=_open_manual, args=(str(f),), width="stretch",
+                      key=f"open_manual_{f.stem}")
+            if st.session_state.get("manual_not_opened") == str(f):
+                c3.caption(T["manual_not_opened"])     # then offered as a download
                 c3.download_button(label, lambda p=f: p.read_bytes(),
                                    file_name=f.name, mime="application/pdf",
                                    width="stretch", on_click="ignore",
                                    key=f"dl_manual_{f.stem}")
         st.caption(T["example_note"])
         st.caption(T["feedback_note"].format(url=FEEDBACK_FORM))
+
+
+def open_file(path):
+    """Ask the computer's own system to open a file (the Mapará server runs on
+    the same computer as the browser, accepting only local connections)."""
+    import subprocess
+    import sys
+    if sys.platform.startswith("win"):
+        os.startfile(path)                              # noqa: S606
+    elif sys.platform == "darwin":
+        subprocess.run(["open", path], check=True, timeout=20)
+    else:
+        subprocess.run(["xdg-open", path], check=True, timeout=20)
+
+
+def _open_manual(path):
+    """Open one of Mapará's own manuals; if the system cannot, offer it as a
+    download instead."""
+    st.session_state.pop("manual_not_opened", None)
+    if Path(path) not in (MANUAL_FILE, MANUAL_FILE_EN):
+        return                                           # only our own manuals
+    try:
+        open_file(path)
+    except Exception:  # noqa: BLE001 - no PDF reader, no desktop: download it
+        st.session_state["manual_not_opened"] = path
 
 
 def show_notices(model):
