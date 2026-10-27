@@ -1,5 +1,5 @@
 # Fallback: minimum versions, used only if the tested versions cannot be installed
-numpy>=1.26
+numpy>=2.5.4
 matplotlib>=3.8
 rasterio>=1.4
 pyogrio>=0.10
