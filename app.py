@@ -19,14 +19,12 @@ except Exception:  # noqa: BLE001 - older Streamlit: default width
     st.set_page_config(page_title="MAPARÁ", layout="wide",
                        page_icon=logo.image(logo.ICON_B64))
 
-from mapara import launch  # noqa: E402
 from mapara.ui import config, data, main_area, state, widgets  # noqa: E402
 from mapara.ui import sidebar_map_layout as map_layout  # noqa: E402
 from mapara.ui import sidebar_points as points  # noqa: E402
 from mapara.ui.texts import T  # noqa: E402
 
 config.ensure_folders()
-launch.note_running(st.get_option("server.port"))   # for the launchers' check
 state.restore_and_defaults()
 state.persist_settings()
 widgets.inject_css()

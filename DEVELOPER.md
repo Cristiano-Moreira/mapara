@@ -340,23 +340,18 @@ The Smaller and Larger buttons under Taxa (`sidebar_points.sizes_row`) move
 every `size::<taxon>` by 0.5 in a callback. They add no setting of their own
 and are disabled before any size would leave the size boxes' bounds (3 to 20).
 
-## Another copy already open
+## Address already in use
 
-Since 1.0.0rc8 every running Mapará writes `~/.mapara/running-<port>.json`
-(version, folder, process number), and both launchers first run
-`python -m mapara.launch`. If the address is free, Mapará starts. If the same
-version from the same folder is open, the browser is pointed at it. If
-another version or folder is open, the launcher names it and closes it on
-Enter. If the address is taken without a valid record (an older Mapará or
-another program), it explains and closes nothing.
-Since 1.0.0rc9 a record is only believed when the system confirms it: the
-process it names is the one listening at the port (`launch.port_owner`, from
-`lsof`, `netstat` or /proc, never from the record) and its command line holds
-"streamlit". It is confirmed again just before closing. A record left by an
-earlier run, whose process number now belongs to another program, is never
-trusted. Exit code 3 means "do not
-start". Any other failure of the check lets the launcher start as before.
-The tests write the record to a temporary file (`MAPARA_RUNNING_FILE`).
+Both launchers first run `python -m mapara.launch`. If Mapará's address
+(port 8501) is free, Mapará starts. If it is taken, the window says that
+Mapará or another program is there, how to find an open Mapará in the
+browser, and how to close the other copy, and Mapará does not start (exit
+code 3). Any other failure of the check lets the launcher start as before.
+The check never closes or opens anything. rc8 and rc9 identified the other
+copy from a record and offered to close it, but the reviewer showed that no
+simple check proves which program holds the port (a reused process number,
+another Streamlit app, several local addresses on Windows), so 1.0.0rc10
+removed it.
 
 ## Column choices are never widget keys
 

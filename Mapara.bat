@@ -15,7 +15,7 @@ if not defined PY (
   where py >nul 2>nul && set "PY=py -3"
 )
 if not defined PY set "PY=python"
-REM another copy already open? (3 = do not start: already shown, or kept)
+REM address already in use? (3 = do not start: the window explains why)
 %PY% -m mapara.launch
 if errorlevel 3 if not errorlevel 4 goto :eof
 REM 127.0.0.1, not "localhost": some computers look up localhost as IPv6 (::1)

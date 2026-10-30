@@ -8,7 +8,7 @@ for v in 3.13 3.12; do
   if command -v "python$v" >/dev/null 2>&1; then PY="python$v"; break; fi
 done
 [ -z "$PY" ] && PY="python3"
-# another copy already open? (3 = do not start: already shown, or kept)
+# address already in use? (3 = do not start: the window explains why)
 "$PY" -m mapara.launch
 [ $? -eq 3 ] && exit 0
 # 127.0.0.1, not "localhost": some computers look up localhost as IPv6 (::1)

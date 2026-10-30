@@ -14,7 +14,7 @@ First public version.
 - Data downloads inside the program, kept between sessions, with a panel of the space used.
 - Points, stars and legend symbols drawn with a thin black edge, which keeps their shapes clear on light relief.
 - Smaller and Larger buttons to change the size of every taxon at once.
-- The launchers notice another copy of Mapará already open. When the system confirms that it is Mapará, they say which version and folder it is and offer to close it. Otherwise they close nothing and explain what to do.
+- The launchers notice when another copy of Mapará, or another program, is already using its address, and explain what to do.
 - The preview is redrawn only when the zoom passes into another resolution step, so most zoom changes are immediate.
 - Figures saved at exactly the chosen width when everything fits. When a legend or labels are wider than the map, the figure is saved wider, with a notice, and nothing is cut.
 - A Diagnostic box for reporting problems, which never includes the records, coordinates, taxon names or file names.
