@@ -330,6 +330,16 @@ server runs on the same computer as the browser. Only the two manuals can be
 opened this way. If the system cannot open them, the manual is offered as a
 download instead.
 
+## Symbol edges and sizes
+
+Since 1.0.0rc7 every symbol (points, stars, legend) has a black edge,
+`render.EDGE` and `render.EDGE_WIDTH` (0.7 pt). The white edge of earlier
+versions vanished on light green relief and the shapes became blots of colour.
+When points are drawn over the stars their edge is thinner (0.5 pt).
+The Smaller and Larger buttons under Taxa (`sidebar_points.sizes_row`) move
+every `size::<taxon>` by 0.5 in a callback. They add no setting of their own
+and are disabled before any size would leave the size boxes' bounds (3 to 20).
+
 ## One rule for the interface
 
 During a redraw, code never overwrites the value of a widget. Use

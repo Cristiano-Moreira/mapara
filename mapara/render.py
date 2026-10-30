@@ -580,6 +580,11 @@ def draw_frame(c):
                 ax.plot([west, east], [y, y], **kw)
 
 
+# the edge of every symbol (points, stars, legend): black draws the shape on
+# light relief, where a white edge vanished (1.0.0rc7)
+EDGE, EDGE_WIDTH = "black", 0.7
+
+
 def group_size(c, i):
     sizes = list(c.args.sizes or [])
     return float(sizes[i]) if i < len(sizes) else c.args.point_size
@@ -607,20 +612,20 @@ def draw_points(c):
             a._display.get(g, g))).strip("-")
         if other:     # above the stars when asked (a thinner rim), so both show
             c.ax.plot([q[0] for q in other], [q[1] for q in other], ls="none",
-                      marker=mk, ms=ms, mfc=col, mec="white",
-                      mew=0.6 if over else 1.0, zorder=6 if over else 4,
+                      marker=mk, ms=ms, mfc=col, mec=EDGE,
+                      mew=0.5 if over else EDGE_WIDTH, zorder=6 if over else 4,
                       gid=gid)
         if types:
             c.ax.plot([q[0] for q in types], [q[1] for q in types], ls="none",
-                      marker="*", ms=ms * a.star_scale, mfc=col, mec="white",
-                      mew=0.8, zorder=5, gid=gid.replace("points-", "stars-", 1))
+                      marker="*", ms=ms * a.star_scale, mfc=col, mec=EDGE,
+                      mew=EDGE_WIDTH, zorder=5, gid=gid.replace("points-", "stars-", 1))
             if over:      # the star's outline stays on top: never covered
                 c.ax.plot([q[0] for q in types], [q[1] for q in types], ls="none",
                           marker="*", ms=ms * a.star_scale, mfc="none",
-                          mec="white", mew=0.8, zorder=6.5,
+                          mec=EDGE, mew=EDGE_WIDTH, zorder=6.5,
                           gid=gid.replace("points-", "star-outlines-", 1))
         c.handles.append(Line2D([], [], ls="none", marker=mk, ms=ms, mfc=col,
-                                mec="white", mew=1.0,
+                                mec=EDGE, mew=EDGE_WIDTH,
                                 label=taxon_label(a._display.get(g, g),
                                                   a.legend_italic)))
     if a.legend_sections and len(a.legend_sections) == len(c.handles):
@@ -639,7 +644,7 @@ def draw_points(c):
         c.handles.append(Line2D([], [], ls="none", marker="*",
                                 ms=a.point_size * a.star_scale,
                                 mfc=colors[0] if len(c.groups) == 1 else "#555555",
-                                mec="white", mew=0.8, label=a.type_label))
+                                mec=EDGE, mew=EDGE_WIDTH, label=a.type_label))
 
 
 def draw_point_names(c):

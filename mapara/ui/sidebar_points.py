@@ -255,6 +255,8 @@ def taxa_section(model):
                              PALETTES[s.point_palette])
                 spick(c2, T["symbol"], f"marker::{g}", marker, "collapsed")
             npick(c3, T["size"], f"size::{g}", size, "collapsed")
+        if model.taxa:
+            sizes_row(model)
         if len(model.taxa) > TAXA_SHOWN:
             st.checkbox(T["show_all_taxa"].format(n=len(model.taxa)),
                         key="taxa_show_all")
@@ -266,6 +268,30 @@ def taxa_section(model):
         st.button(T["palette_apply"], on_click=_clear_colours,
                   help=T["palette_apply_help"], width="stretch",
                   disabled=not picked)
+
+
+SIZE_STEP, SIZE_MIN, SIZE_MAX = 0.5, 3.0, 20.0     # the bounds of each size box
+
+
+def _shift_sizes(taxa, delta):
+    """Every taxon's size moved by the same amount (the buttons are disabled
+    before any size would leave the size boxes' bounds)."""
+    for t in taxa:
+        st.session_state[f"size::{t}"] = float(st.session_state.get(f"size::{t}")
+                                               or 7.0) + delta
+
+
+def sizes_row(model):
+    """Smaller / Larger: all the sizes at once, keeping their differences."""
+    sizes = [look(t, model)[2] for t in model.taxa]
+    c1, c2, c3 = st.columns([2, 1.6, 1.6], vertical_alignment="center")
+    c1.markdown(T["size_all"], help=T["size_all_help"])
+    c2.button(T["size_smaller"], key="sizes_smaller", width="stretch",
+              on_click=_shift_sizes, args=(list(model.taxa), -SIZE_STEP),
+              disabled=min(sizes) - SIZE_STEP < SIZE_MIN)
+    c3.button(T["size_larger"], key="sizes_larger", width="stretch",
+              on_click=_shift_sizes, args=(list(model.taxa), SIZE_STEP),
+              disabled=max(sizes) + SIZE_STEP > SIZE_MAX)
 
 
 def star_section():
