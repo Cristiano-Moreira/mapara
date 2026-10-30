@@ -150,7 +150,7 @@ def test_relief_with_rivers_basin_inset():
 def test_zoom_and_fit():
     at = new_app(["your_species.kml"])
     at.slider(key="zoom").set_value(250).run()
-    assert at.session_state["preview_dpi"] == 400
+    assert at.session_state["preview_dpi"] == 450          # the step above 400 dpi
     [b for b in at.button if b.label == "Fit"][0].click().run()
     assert at.session_state["zoom"] == 100
 

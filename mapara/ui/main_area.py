@@ -259,6 +259,20 @@ def record_path(out):
 _NOT_LAYOUT = ("output", "dpi", "auto_dpi", "max_quality")
 
 
+# The preview's resolution comes in a few steps: most zoom changes only show
+# the same image larger or smaller, and the map is redrawn only when the zoom
+# passes into the next step (1.0.0rc8). Before, every step above about 80%
+# redrew the whole map, which takes seconds on a continental map.
+PREVIEW_DPI_STEPS = (130, 160, 220, 300, 375, 450)
+
+
+def preview_dpi(zoom):
+    """Resolution of the preview for a zoom (100% = the window width): the
+    first step at least as sharp as 160 dpi at 100%."""
+    need = 160 * zoom / 100
+    return next((d for d in PREVIEW_DPI_STEPS if d >= need), PREVIEW_DPI_STEPS[-1])
+
+
 def _layout_sig(args):
     """What decides the figure's layout (text, sizes, area, width...), not the
     resolution or the file name: a preview and an export with the same layout
@@ -466,8 +480,7 @@ def preview_tab(model, pts, order, n_inc):
     else:
         preview = EXPORT_DIR / "_preview.png"
         zoom = st.session_state.zoom
-        # sharper preview when it is shown larger (100% = the window width)
-        prev_dpi = int(min(450, 160 * max(zoom / 100, 130 / 160)))
+        prev_dpi = preview_dpi(zoom)
         args = build_args(model, pts, order, preview, prev_dpi)
         # data_ver changes when data files are downloaded, forcing a redraw
         sig = hashlib.md5((json.dumps(vars(args), sort_keys=True, default=str)

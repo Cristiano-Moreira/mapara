@@ -65,6 +65,7 @@ P.append(sec("s29", "Common problems", """
 <tr><td>Missing points</td><td>Check import notices, Include, Grouping filters and Area limits. Compare the categories in the figure record.</td></tr>
 <tr><td>Point at sea or far away</td><td>Check longitude/latitude, signs, columns and reference system. Then check the original source and the positional accuracy of the background dataset.</td></tr>
 <tr><td>Map does not change</td><td>Check Live preview. If it is off, use Redraw now.</td></tr>
+<tr><td>Previous version after an update</td><td>If after an update the program still shows the previous version, another copy of Mapará is open. From 1.0.0rc8 on, the launcher tells you and offers to close it.</td></tr>
 <tr><td>Warning that the exports folder was not restored</td><td>Usually one of the files was in use, for example open in another program. The warning lists what is left in the folder. The earlier copies have hidden names ending in .old. Check the checksum before using the figure and the record in the folder.</td></tr>
 <tr><td>Old download is not offered</td><td>The settings may have changed, or the file was removed. Create the figure again and read any writing notices.</td></tr>
 <tr><td>Project does not open</td><td>Read the message. Unknown fields can be ignored, but future formats have no guaranteed compatibility. Use the version that produced the project when needed.</td></tr>

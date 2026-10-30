@@ -146,7 +146,7 @@ P.append(sec("s8", "Agrupar e filtrar", f"""
 # ------------------------------------------------------------------ p9
 P.append(sec("s9", "Aparência dos táxons", f"""
 {fig(5, 10, "Taxa: cor, símbolo e tamanho de um táxon e cores padrão.", "side")}
-<p>Em <b>Taxa</b>, ajuste o nome exibido, a cor, o símbolo e o tamanho de cada entrada. Clique no quadrado colorido para abrir a paleta. <b>Custom colour</b> permite escolher outra cor. Os botões <b>Smaller</b> e <b>Larger</b>, abaixo da lista, mudam o tamanho de todos os táxons de uma vez, mantendo as diferenças entre eles.</p>
+<p>Em <b>Taxa</b>, ajuste o nome exibido, a cor, o símbolo e o tamanho de cada entrada. Clique no quadrado colorido para abrir a paleta. <b>Custom colour</b> permite escolher outra cor. Os botões <b>Smaller</b> e <b>Larger</b>, abaixo da lista, mudam o tamanho de todos os táxons do mapa atual, mantendo as diferenças entre eles. Táxons excluídos por filtros não são alterados.</p>
 <p>As opções <b>colour-blind safe</b> e <b>greyscale</b> definem as cores automáticas. A primeira favorece a distinção entre cores e a segunda usa tons de cinza. A paleta colorida tem oito cores e a de tons de cinza tem quatro. Assim, até <b>8 táxons</b> (4 em tons de cinza) recebem cores diferentes. Isso não garante boa distinção visual, pois símbolos pequenos, fundos coloridos, pontos sobrepostos e diferenças na visão de cores podem dificultar a leitura. Acima desses limites, as cores se repetem, então combine cores e símbolos e confira a figura no tamanho final.</p>
 <p>Mudar a paleta afeta os táxons que ainda usam cores automáticas. <b>Clear hand-picked colours</b> remove as cores escolhidas manualmente, fazendo essas entradas voltarem à paleta.</p>
 <h2>O que é lembrado</h2>
@@ -454,6 +454,7 @@ P.append(sec("s29", "Problemas comuns", """
 <tr><td>Pontos faltando</td><td>Confira avisos de importação, Include, filtros de Grouping e limites de Area. Compare as categorias do registro da figura.</td></tr>
 <tr><td>Ponto no mar ou distante</td><td>Confira longitude/latitude, sinais, colunas e sistema de referência. Depois verifique a fonte original e a precisão da base cartográfica.</td></tr>
 <tr><td>Mapa não muda</td><td>Confira Live preview. Se estiver desligado, use Redraw now.</td></tr>
+<tr><td>Versão anterior após atualizar</td><td>Se, depois de atualizar, o programa continuar mostrando a versão anterior, outra cópia do Mapará está aberta. A partir da 1.0.0rc8, o iniciador avisa e oferece fechá-la.</td></tr>
 <tr><td>Aviso de que a pasta exports não foi restaurada</td><td>Em geral, um dos arquivos estava em uso, por exemplo aberto em outro programa. O aviso lista o que ficou na pasta. As cópias anteriores têm nomes ocultos terminados em .old. Confira a soma de verificação antes de usar a figura e o registro da pasta.</td></tr>
 <tr><td>Download antigo não é oferecido</td><td>As configurações podem ter mudado, ou o arquivo foi removido. Crie a figura novamente e leia possíveis avisos de gravação.</td></tr>
 <tr><td>Projeto não abre</td><td>Leia a mensagem. Campos desconhecidos podem ser ignorados, mas formatos futuros não têm compatibilidade garantida. Use a versão que produziu o projeto quando necessário.</td></tr>

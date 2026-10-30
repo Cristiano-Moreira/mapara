@@ -1,5 +1,5 @@
 """Name, version and how to cite Mapará."""
-VERSION = "1.0.0rc7"
+VERSION = "1.0.0rc8"
 APP_NAME = "Mapará"
 APP_TITLE = "Mapará: mapas rápidos de distribuição de peixes"
 CITATION = (f"Moreira, C. R. (2026) {APP_TITLE}. Versão {VERSION}. "

@@ -5,7 +5,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from conftest import ROOT, new_app, session_file  # noqa: E402
+from conftest import ROOT, log_groups, new_app, session_file  # noqa: E402
 
 CSV = ("Species,Lat,Long\n"
        "Aus bus,-10.1,-50.2\n"
@@ -79,4 +79,35 @@ def test_points_stars_and_legend_have_black_edges():
             if ln.get_marker() in (None, "None", ""):
                 continue
             assert matplotlib.colors.to_hex(ln.get_markeredgecolor()) == "#000000"
-            assert 0.4 <= ln.get_markeredgewidth() <= 0.7
+            thin = over and str(ln.get_gid() or "").startswith("points-")
+            assert ln.get_markeredgewidth() == (0.5 if thin else 0.7)
+
+
+CSV8 = "Species,Lat,Long\n" + "".join(
+    f"Aus s{i},-{10 + i}.1,-50.2\n" for i in range(8))
+TAXA8 = [f"Aus s{i}" for i in range(8)]
+
+
+def _sizes8(at, taxa=TAXA8):
+    return [float(at.session_state.get(f"size::{t}") or 7.0) for t in taxa]
+
+
+def test_more_taxa_than_shown_all_change():
+    """Eight taxa, six boxes shown: the buttons still change all eight."""
+    (ROOT / ".uploads" / "eight_rc7.csv").write_text(CSV8, encoding="utf-8")
+    at = new_app(["eight_rc7.csv"], group_mode="species", **{"size::Aus s7": 19.5})
+    at.button(key="sizes_larger").click().run()
+    assert _sizes8(at) == [7.5] * 7 + [20.0]
+    assert at.button(key="sizes_larger").disabled
+    at.button(key="sizes_smaller").click().run()
+    assert _sizes8(at) == [7.0] * 7 + [19.5]
+
+
+def test_taxa_excluded_by_a_filter_are_not_changed():
+    (ROOT / ".uploads" / "eight_rc7.csv").write_text(CSV8, encoding="utf-8")
+    at = new_app(["eight_rc7.csv"], group_mode="species")
+    at.multiselect(key="show_species").set_value(["Aus s0", "Aus s1"]).run()
+    assert len(log_groups(at)) == 2
+    at.button(key="sizes_larger").click().run()
+    assert _sizes8(at, ["Aus s0", "Aus s1"]) == [7.5, 7.5]
+    assert _sizes8(at, TAXA8[2:]) == [7.0] * 6

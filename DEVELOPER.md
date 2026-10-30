@@ -172,7 +172,7 @@ taxon are covered by another symbol: a type-locality star (its centre area,
 of one taxon on top of each other are not counted (they look the same either
 way). The map only gets a notice (`render.HIDDEN_POINTS_NOTICE`); no point is
 ever moved. *Draw points over the stars* (`--points-over-stars`) draws the
-other points above the stars, with a thinner white rim, and draws the star's
+other points above the stars, with a thinner black edge, and draws the star's
 outline once more on top, so a point never hides the star (even at Star size
 1.0). The notice says "possibly": the test uses symbol sizes and distances,
 not the drawn pixels.
@@ -339,6 +339,33 @@ When points are drawn over the stars their edge is thinner (0.5 pt).
 The Smaller and Larger buttons under Taxa (`sidebar_points.sizes_row`) move
 every `size::<taxon>` by 0.5 in a callback. They add no setting of their own
 and are disabled before any size would leave the size boxes' bounds (3 to 20).
+
+## Another copy already open
+
+Since 1.0.0rc8 every running Mapará writes `~/.mapara/running-<port>.json`
+(version, folder, process number), and both launchers first run
+`python -m mapara.launch`. If the address is free, Mapará starts. If the same
+version from the same folder is open, the browser is pointed at it. If
+another version or folder is open, the launcher names it and closes it on
+Enter. If the address is taken without a valid record (an older Mapará or
+another program), it explains and closes nothing. Exit code 3 means "do not
+start". Any other failure of the check lets the launcher start as before.
+The tests write the record to a temporary file (`MAPARA_RUNNING_FILE`).
+
+## Column choices are never widget keys
+
+Every column choice of a file (`map::<file>::<role>`, including
+`species_is`) lives in its own key, and the menu or radio showing it has a
+separate key that copies a change back. Streamlit drops a widget's key after
+any redraw in which that widget is not drawn. Before 1.0.0rc8 `species_is`
+was the radio's own key, so it could be lost and guessed again, and every
+species read from an epithet column became "Genus sp.".
+
+## Preview resolution in steps
+
+`main_area.preview_dpi` picks the preview's resolution from a few fixed steps
+(`PREVIEW_DPI_STEPS`). Most zoom changes then only show the same image larger
+or smaller. The map is redrawn only when the zoom passes into another step.
 
 ## One rule for the interface
 

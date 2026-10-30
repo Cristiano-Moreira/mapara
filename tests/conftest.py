@@ -27,6 +27,14 @@ os.environ.setdefault("MAPARA_ETOPO_URL", (FIX / "etopo_src").as_uri() + "/")
 os.environ.setdefault("MAPARA_HYDROSHEDS_URL", _NOWHERE)
 os.environ.setdefault("MAPARA_GSW_URL", _NOWHERE)
 os.environ.setdefault("MAPARA_OVERPASS_URL", _NOWHERE + "overpass.json")
+# the record of a running Mapara (mapara.launch) never goes to the real home
+import tempfile  # noqa: E402
+os.environ.setdefault("MAPARA_RUNNING_FILE",
+                      str(Path(tempfile.gettempdir()) / "mapara_tests_running.json"))
+
+
+# the uploads folder exists before any test writes a file into it
+(ROOT / ".uploads").mkdir(exist_ok=True)
 
 
 def _no_internet():
@@ -130,6 +138,13 @@ def new_app(files=(), **state):
     at.session_state["relief"] = False
     for k, v in state.items():
         at.session_state[k] = v
+    # the sample files a test opens are always there, whatever ran before it
+    # (in random order a test could come before any test that copied them)
+    up = ROOT / ".uploads"
+    up.mkdir(exist_ok=True)
+    for f in files:
+        if not (up / f).exists() and (FIX / f).is_file():
+            shutil.copy(FIX / f, up / f)
     at.run()
     if files:
         at.multiselect(key="prev_files").set_value(list(files)).run()

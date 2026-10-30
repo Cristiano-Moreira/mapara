@@ -187,8 +187,17 @@ def files_section(model):
                                  on_change=_set_column, args=(store, f"col::{fid}::{role}::{cur}"))
                     if role == "species" and \
                             st.session_state[f"map::{fid}::species"] != "—":
+                        # like the menus above: the choice is kept in its own
+                        # key, never in the widget's, so a redraw in which the
+                        # radio is not drawn cannot drop it (1.0.0rc8)
+                        store = f"map::{fid}::species_is"
+                        cur = st.session_state.get(store, "full")
+                        cur = cur if cur in ("full", "epithet") else "full"
+                        wkey = f"holds::{fid}::{cur}"
                         st.radio(T["species_holds"], ["full", "epithet"],
-                                 key=f"map::{fid}::species_is", horizontal=True,
+                                 index=["full", "epithet"].index(cur), key=wkey,
+                                 horizontal=True, on_change=_set_column,
+                                 args=(store, wkey),
                                  format_func=T["species_holds_opts"].get)
 
 

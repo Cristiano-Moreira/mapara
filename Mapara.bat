@@ -15,6 +15,9 @@ if not defined PY (
   where py >nul 2>nul && set "PY=py -3"
 )
 if not defined PY set "PY=python"
+REM another copy already open? (3 = do not start: already shown, or kept)
+%PY% -m mapara.launch
+if errorlevel 3 if not errorlevel 4 goto :eof
 REM 127.0.0.1, not "localhost": some computers look up localhost as IPv6 (::1)
 REM first, and the browser then waits forever on a black page. The welcome
 REM message is hidden because this window would show its colour codes as text.
