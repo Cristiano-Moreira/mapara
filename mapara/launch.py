@@ -81,14 +81,23 @@ def pid_alive(pid):
         return False
     if sys.platform.startswith("win"):
         import ctypes
-        k = ctypes.windll.kernel32
+        from ctypes import wintypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        k.OpenProcess.restype = wintypes.HANDLE
+        k.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+        k.GetExitCodeProcess.restype = wintypes.BOOL
+        k.CloseHandle.argtypes = (wintypes.HANDLE,)
+        k.CloseHandle.restype = wintypes.BOOL
         h = k.OpenProcess(0x1000, False, pid)      # PROCESS_QUERY_LIMITED_INFORMATION
         if not h:
             return False
-        code = ctypes.c_ulong()
-        ok = k.GetExitCodeProcess(h, ctypes.byref(code))
-        k.CloseHandle(h)
-        return bool(ok) and code.value == 259      # STILL_ACTIVE
+        try:
+            code = wintypes.DWORD()
+            ok = k.GetExitCodeProcess(h, ctypes.byref(code))
+            return bool(ok) and code.value == 259  # STILL_ACTIVE
+        finally:
+            k.CloseHandle(h)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -98,13 +107,93 @@ def pid_alive(pid):
     return True
 
 
+def _out(cmd, timeout=10):
+    """A command's output, or None if it cannot be run."""
+    import subprocess
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
+                           errors="replace")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def port_owner(port=PORT):
+    """The process listening at the port, asked of the system itself (never
+    taken from a record), or None when it cannot be told."""
+    if sys.platform.startswith("win"):
+        out = _out(["netstat", "-ano", "-p", "TCP"])
+        for line in (out or "").splitlines():
+            f = line.split()
+            # a listening socket has no remote end (":0"); the state's name
+            # itself is translated on Windows in other languages
+            if len(f) >= 5 and f[2].endswith(":0") and \
+                    f[1].rsplit(":", 1)[-1] == str(port) and f[4].isdigit():
+                return int(f[4])
+        return None
+    out = _out(["lsof", "-nP", "-t", f"-iTCP:{port}", "-sTCP:LISTEN"])
+    pids = {int(x) for x in (out or "").split() if x.isdigit()}
+    if len(pids) == 1:
+        return pids.pop()
+    if pids or not sys.platform.startswith("linux"):
+        return None
+    return _linux_owner(port)
+
+
+def _linux_owner(port):
+    """Linux without lsof: the socket's inode in /proc/net/tcp, then the
+    process holding it."""
+    inodes = set()
+    for name in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            rows = Path(name).read_text().splitlines()[1:]
+        except OSError:
+            continue
+        for r in rows:
+            f = r.split()
+            if len(f) > 9 and f[3] == "0A" and int(f[1].rsplit(":", 1)[1], 16) == port:
+                inodes.add(f[9])
+    found = set()
+    for d in Path("/proc").iterdir():
+        if not d.name.isdigit():
+            continue
+        try:
+            for fd in (d / "fd").iterdir():
+                link = os.readlink(fd)
+                if link.startswith("socket:[") and link[8:-1] in inodes:
+                    found.add(int(d.name))
+                    break
+        except OSError:
+            continue
+    return found.pop() if len(found) == 1 else None
+
+
+def command_line(pid):
+    """The command that started a process, or None."""
+    if sys.platform.startswith("win"):
+        return _out(["powershell", "-NoProfile", "-Command",
+                     f"(Get-CimInstance Win32_Process -Filter 'ProcessId={int(pid)}')"
+                     ".CommandLine"], timeout=20)
+    return _out(["ps", "-o", "command=", "-p", str(int(pid))])
+
+
 def running(port=PORT):
-    """The record of the Mapara open at this port, or None."""
+    """The record of the Mapara open at this port, or None. A record is only
+    believed when the system confirms it (1.0.0rc9): the process it names is
+    the one listening at the port, and it was started by Streamlit. A record
+    left by an earlier run, whose number now belongs to another process, is
+    never trusted, and nothing is ever closed on its word."""
     try:
         rec = json.loads(record_file(port).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    if not isinstance(rec, dict) or rec.get("port") != port or not pid_alive(rec.get("pid")):
+    if not isinstance(rec, dict) or rec.get("port") != port:
+        return None
+    pid = rec.get("pid")
+    if not pid_alive(pid) or port_owner(port) != pid:
+        return None
+    cmd = command_line(pid) or ""
+    if "streamlit" not in cmd.lower():
         return None
     return rec
 
@@ -149,7 +238,8 @@ def check(port=PORT, here=HERE, ask=input, say=print, show=webbrowser.open):
         ask("")
     except (EOFError, KeyboardInterrupt):
         return False
-    if stop(rec["pid"], port):
+    again = running(port)                     # confirmed again just before closing
+    if again and again.get("pid") == rec.get("pid") and stop(rec["pid"], port):
         return True
     say(TEXTS["unknown"].format(port=port))
     _wait(ask)

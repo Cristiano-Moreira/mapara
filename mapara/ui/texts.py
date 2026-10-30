@@ -40,7 +40,7 @@ T = dict(
     files_state="{f} file(s), {n} points", files_none="no files yet",
     by="by", filtered="filtered",
     show_all_taxa="Show all {n} taxa",
-    size_all="All sizes", size_smaller="Smaller", size_larger="Larger",
+    size_all="Make all", size_smaller="Smaller", size_larger="Larger",
     size_all_help="Changes the size of every taxon in the current map by the "
                   "same amount, keeping the differences between them. Taxa "
                   "excluded by filters are not changed.",

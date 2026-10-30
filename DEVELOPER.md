@@ -348,7 +348,13 @@ Since 1.0.0rc8 every running Mapará writes `~/.mapara/running-<port>.json`
 version from the same folder is open, the browser is pointed at it. If
 another version or folder is open, the launcher names it and closes it on
 Enter. If the address is taken without a valid record (an older Mapará or
-another program), it explains and closes nothing. Exit code 3 means "do not
+another program), it explains and closes nothing.
+Since 1.0.0rc9 a record is only believed when the system confirms it: the
+process it names is the one listening at the port (`launch.port_owner`, from
+`lsof`, `netstat` or /proc, never from the record) and its command line holds
+"streamlit". It is confirmed again just before closing. A record left by an
+earlier run, whose process number now belongs to another program, is never
+trusted. Exit code 3 means "do not
 start". Any other failure of the check lets the launcher start as before.
 The tests write the record to a temporary file (`MAPARA_RUNNING_FILE`).
 

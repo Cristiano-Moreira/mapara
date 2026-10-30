@@ -1,4 +1,6 @@
 """Tests for 1.0.0rc8: the choice 'This column holds' is never dropped."""
+from pathlib import Path
+
 from conftest import ROOT, new_app
 
 CSV = ("Genus,Species,Longitude,Latitude\n"
@@ -90,12 +92,17 @@ def port(tmp_path, monkeypatch):
     return p
 
 
-def _listener(p):
-    """Another program listening at the port (a stand-in for a Mapara)."""
-    code = ("import socket,time;s=socket.socket();"
+def _listener(p, tmp_path=None, streamlit=True):
+    """A program listening at the port. With streamlit=True it stands in for
+    a Mapara: its command line holds 'streamlit', as a real one does."""
+    import tempfile
+    code = ("import socket,sys,time;s=socket.socket();"
             "s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);"
-            f"s.bind(('127.0.0.1',{p}));s.listen();time.sleep(60)")
-    proc = subprocess.Popen([sys.executable, "-c", code])
+            "s.bind(('127.0.0.1',int(sys.argv[1])));s.listen();time.sleep(60)\n")
+    d = Path(tempfile.mkdtemp())
+    script = d / ("streamlit_standin.py" if streamlit else "other_server.py")
+    script.write_text(code, encoding="utf-8")
+    proc = subprocess.Popen([sys.executable, str(script), str(p)])
     from mapara import launch
     for _ in range(100):
         if launch.port_in_use(p):
@@ -188,3 +195,67 @@ def test_the_check_command_exits_with_0_or_3(port):
                        capture_output=True, text=True, timeout=60)
     from mapara import launch
     assert r.returncode in (0, launch.DONT_START)
+
+
+def test_a_record_naming_another_process_is_never_trusted(port, tmp_path):
+    """The reviewer's case (rc8): server A holds the port, but the record names
+    process B, as a record left by an earlier run could once the number is
+    reused. rc8 said 'already open' for A, and on Enter closed B."""
+    from mapara import launch
+    from mapara.meta import VERSION
+    a = _listener(port)
+    b = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        for version, folder in ((VERSION, str(launch.HERE)), ("1.0.0rc7", str(tmp_path))):
+            _write(port, version=version, folder=folder, pid=b.pid)
+            ok, said, asked, shown = _run(port)
+            assert not ok and shown == []
+            assert "Another program is using the address" in said
+            assert "already open" not in said
+            assert asked == ["Press Enter to close this window."]
+            assert b.poll() is None and a.poll() is None       # nothing closed
+    finally:
+        a.kill()
+        b.kill()
+
+
+def test_a_program_that_is_not_streamlit_is_never_closed(port, tmp_path):
+    """The record names the very process at the port, but it is not Mapara."""
+    a = _listener(port, streamlit=False)
+    try:
+        _write(port, version="1.0.0rc7", folder=str(tmp_path), pid=a.pid)
+        ok, said, _, _ = _run(port)
+        assert not ok and "Another program" in said and a.poll() is None
+    finally:
+        a.kill()
+
+
+def test_the_record_is_checked_again_just_before_closing(port, tmp_path, monkeypatch):
+    """Between the question and Enter the copy may have been closed and the
+    address taken by something else: nothing is closed then."""
+    from mapara import launch
+    a = _listener(port)
+    try:
+        _write(port, version="1.0.0rc7", folder=str(tmp_path), pid=a.pid)
+        calls = []
+        real = launch.running
+
+        def once_then_gone(p=launch.PORT):
+            calls.append(p)
+            return real(p) if len(calls) == 1 else None
+        monkeypatch.setattr(launch, "running", once_then_gone)
+        ok, said, _, _ = _run(port)
+        assert not ok and len(calls) == 2 and a.poll() is None
+    finally:
+        a.kill()
+
+
+def test_the_port_owner_is_asked_of_the_system(port):
+    from mapara import launch
+    assert launch.port_owner(port) is None
+    a = _listener(port)
+    try:
+        assert launch.port_owner(port) == a.pid
+        assert "streamlit" in (launch.command_line(a.pid) or "").lower()
+    finally:
+        a.kill()
