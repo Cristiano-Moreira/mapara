@@ -52,6 +52,8 @@ P.append(sec("s6", "Point files", f"""
 <p>Each file appears with a summary of the number of points, type localities, genera and species recognised. Check this summary before adjusting the map.</p>
 <p>Open <b>Columns</b> if the program assigned a field to the wrong column. You tell it which fields hold longitude, latitude, genus, species, type status and point name. The original file is not modified.</p>
 <p>You can combine several files in the same map, and the program sets no fixed limit on their number. Upload accepts up to <b>200 MB per file</b>, and practical capacity depends on the content of the files and the available memory. In general, thousands of points work well. With tens of thousands, drawing and the points table become slower.</p>
+<p>Each points file you add is copied to the <b>.uploads</b> folder inside the Mapará folder, and later appears in <b>reuse files added before</b>. The copies stay on the computer and are never sent anywhere. To delete them, close Mapará and delete the files in that folder. On a Mac it is hidden in the Finder, and Command+Shift+period shows hidden folders. Before copying the Mapará folder to someone else, delete the contents of .uploads and the file .last_session.json, which keeps the taxon names of the last session.</p>
+<p class="note">If you edit the CSV by hand, prefer the format with spaces (47 34 48 W), which needs no quotation marks. The ASCII quote (") of the seconds needs special handling inside a CSV, and Excel does this by itself when saving.</p>
 <h2>KML and KMZ</h2>
 <p>Besides the name and folder of the placemark, Mapará can read <b>ExtendedData</b> fields and structured information in the description, such as <b>Taxon:</b> <i>Hoplias lacerdae</i> and <b>Type status:</b> Holotype lines, or tables. When recognised, these fields become available in Columns.</p>
 <h2>A file does not have to represent one species</h2>
@@ -75,18 +77,18 @@ P.append(sec("s7", "Coordinates and CSV", """
 <tr><td>Degrees, minutes and seconds</td><td>47°34′48″W or 47 34 48 W</td></tr>
 <tr><td>Degrees and decimal minutes</td><td>47 34.8 W</td></tr>
 <tr><td>With the letters d, m and s</td><td>47d34m48sW</td></tr></table>
-<p>Keep each complete coordinate in a single cell. Indicate the hemisphere by letter or sign: west and south are negative. Without an indication, the value is read as east or north. N, S, E and W are accepted, as are L (leste) and O (oeste) from Portuguese. Minutes and seconds must be less than 60. Colons, as in 47:34:48, are not accepted.</p>
+<p>Keep each complete coordinate in a single cell. Indicate the hemisphere by letter or sign: west and south are negative. Without an indication, the value is read as east or north. N, S, E and W are accepted, as are L (leste) and O (oeste) from Portuguese. O always means west, even in German files, where O stands for east (Ost). Minutes may be marked with ', ’, ´ or ‘, and seconds with ", '', ’’ or ´´. Minutes and seconds must be less than 60. Colons, as in 47:34:48, are not accepted.</p>
 <p><b>Rejected rows.</b> A row is left out of the map when the program cannot parse the coordinate unambiguously. The cases are:</p>
 <ul class="compact">
 <li>an empty cell or one that is not a number (<i style="white-space:nowrap">n/a</i>)</li>
 <li>minutes or seconds of 60 or more</li>
 <li>a hemisphere letter of the wrong axis (W in latitude) or in conflict with the sign (<i>-47 E</i>)</li>
 <li>extra numbers</li>
+<li>seconds without minutes, as in 22°30"S</li>
 <li>values beyond ±90 (latitude) or ±180 (longitude)</li>
 <li>a CSV row with more fields than the header, usually because of an extra comma in unquoted text (<i>river X, tributary</i>)</li>
 </ul>
 <p>The notices under the map show file, row number and reason. Correct the original and import again.</p>
-<p class="note">If you edit the CSV by hand, prefer the format with spaces (47 34 48 W), which needs no quotation marks. The ASCII quote (") of the seconds needs special handling inside a CSV, and Excel does this by itself when saving.</p>
 """))
 P.append(sec("s8", "Grouping and filtering", f"""
 {fig(4, 8, "Grouping: choice of grouping and filters.", "side")}
@@ -98,7 +100,7 @@ P.append(sec("s8", "Grouping and filtering", f"""
 </ul>
 <p>Use <b>Show only these genera</b> and <b>Show only these species</b> to select the groups you want to show. Filters do not erase the original file.</p>
 <p>When grouping by species, <b>Colour by genus, symbol by species</b> (two level symbols) uses one colour per genus and tells species apart by symbols.</p>
-{box("The position of taxa in the list may change when you filter the data. Automatic colours follow that position, but manual choices follow the name.")}
+{box("Automatic colours and symbols follow the taxon's position among all taxa of the open files. Filtering or unticking records does not change the look of the others. Manual choices follow the name.")}
 <h2>Check what each name means</h2>
 <p>For the program, <i>Thayeria tapajonica</i>, <i>T. tapajonica</i> and any other spelling are different names. Standardise identification in the dataset when you want them gathered.</p>
 <p>An underscore is read as a space: <i>Gobio_gobio</i> is the same as <i>Gobio gobio</i>. Abbreviations such as sp, cf. and aff. appear as they are in the file and can be edited in the legend text.</p>
@@ -117,13 +119,14 @@ P.append(sec("s9", "Taxon appearance", f"""
 <li>The name shown in the legend is stored separately. An abbreviated display name does not merge groups with different identifications.</li>
 <li><b>Reset</b>, in Style, clears the colours, symbols and sizes chosen manually. Legend names are kept. Saved styles and projects can also keep these choices.</li>
 </ul>
-{box("To compare different maps of the same work, choose the colours of the main taxa manually. This prevents a change of position in the list from altering their representation.")}
+{box("Maps made with the same files keep the same colours and symbols. Adding or removing files changes the position of the taxa. To keep the same look across different works, choose the colours of the main taxa manually. Projects saved with earlier versions open with the colours and symbols they had.")}
 """))
 P.append(sec("s10", "Type localities and names", f"""
 {fig(6, 12, "Type locality and Point names.", "side")}
 <p>The star is a graphic device to highlight localities associated with types. Automatic recognition considers statuses such as <b>holotype, lectotype, neotype and syntype</b>, in Portuguese or English. Paratypes and paralectotypes do not receive a star automatically.</p>
 <p>The status can be in fields such as <b>type</b>, <b>type status</b>, <b>typeStatus</b>, <b>type_category</b>, <b>status</b> or <b>tipo</b>. Check in Columns which field was used.</p>
 <p>In <b>Type locality</b>, change the legend text and the relative size of the star. The star appears in the legend whenever there is one on the map. With a single taxon, choose <b>Legend → Show: always</b> so that the legend is shown. In <b>Point names</b>, choose to show the names of all points, only of the highlighted ones, or none.</p>
+<p>In maps with many records, showing the names of all points usually produces overlapping, unreadable labels. In such cases, show only the type localities' names, or none, and identify the other records in the figure caption or in a table of examined material.</p>
 <p>At small scales, a point can be hidden under the star of a nearby type locality. Mapará gives a notice when this happens. To see both, tick <b>Draw points over the stars</b>: the taxon's symbol is drawn on top of the star, and no point is moved.</p>
 <h2>Symbol and type status are distinct</h2>
 <p>In the table, the <b>Type locality</b> column lets you mark or unmark the star. This edit does not turn a specimen into a type or change the original type status. The exported CSV keeps the status and the star choice in separate columns.</p>

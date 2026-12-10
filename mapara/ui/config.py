@@ -74,8 +74,8 @@ WIDTH_PRESETS = {"8": "8 cm · 1 column", "12": "12 cm · 1.5 columns",
 CORNER_ICONS = {"auto": "auto", "upper-left": "↖", "upper-right": "↗",
                 "lower-left": "↙", "lower-right": "↘"}
 BASIN_LEVELS = {1: "Continental (level 1)", 2: "Very large (level 2)",
-                3: "Large - e.g. whole Tocantins-Araguaia (level 3)",
-                4: "Large sub-basins (level 4)", 5: "Medium (level 5)",
+                3: "Large - e.g. whole Amazon or Tocantins-Araguaia (level 3)",
+                4: "Large sub-basins - e.g. whole Tapajós or Xingu (level 4)", 5: "Medium (level 5)",
                 6: "Medium-small (level 6)", 7: "Small (level 7)",
                 8: "Small (level 8)", 9: "Very small (level 9)",
                 10: "Very small (level 10)", 11: "Tiny (level 11)",
@@ -97,10 +97,17 @@ MANUAL_FILE_EN = _manual("MANUAL_Mapara_EN.pdf")      # English
 
 # Default colours for taxa (the first taxon gets the first colour, ...).
 PALETTES = {
-    "colour": ["#b3262d", "#0072b2", "#e69f00", "#009e73", "#cc79a7",
-               "#56b4e9", "#d55e00", "#f0e442"],          # colour-blind safe
+    "colour": list(rm.DEFAULT_COLORS),                    # colour-blind safe
     "grey": ["#111111", "#5a5a5a", "#9a9a9a", "#d0d0d0"],  # for black-and-white print
 }
+# How default colours and symbols are given. Rule 1 (up to 1.0.0rc10): the
+# palette below, by the taxon's position among the taxa left after the
+# filters. Rule 2 (from 1.0.0rc11): the new palette, by the position among all
+# taxa of the open files. A project saved under rule 1 keeps its look: when
+# opened, its defaults are worked out by rule 1 and kept as chosen.
+LOOK_RULE = 2
+RULE1_COLOUR = ["#b3262d", "#0072b2", "#e69f00", "#009e73", "#cc79a7",
+                "#56b4e9", "#d55e00", "#f0e442"]
 MARKER_SHAPES = {"circle": "●", "square": "■", "triangle": "▲", "diamond": "◆",
                  "inverted triangle": "▼", "pentagon": "⬟", "hexagon": "⬢"}
 

@@ -441,7 +441,10 @@ def export_record(model, args, info, out, fmt, dpi, sha256=None):
     cr = pv.credits(srcs)
     if cr:
         lines += ["", "CREDITS REQUIRED WITH THE FIGURE"] + [f"  {c}" for c in cr]
-    lines += ["", "METHODS TEXT (to adapt)", "  " + pv.methods_text(srcs), "",
+    if info.get("extent"):
+        lines += ["", "PROJECTION", "  " + pv.projection_text(info["extent"])]
+    lines += ["", "METHODS TEXT (to adapt)",
+              "  " + pv.methods_text(srcs, info.get("extent")), "",
               "REFERENCES"] + [f"  {r}" for r in pv.references(srcs)]
     cols = ["Taxon", "Genus", "Epithet", "Status", "Type locality", "Name",
             "Longitude", "Latitude", "File"]
@@ -664,10 +667,12 @@ def export_tab(model, pts, order):
     st.code(rm.CITATION, language=None, wrap_lines=True)
     st.code(rm.CITATION_EN, language=None, wrap_lines=True)
     # from what the last drawing of this map actually used
-    srcs = rm.provenance.sources(st.session_state.get("last_render"))
+    last = st.session_state.get("last_render") or {}
+    srcs = rm.provenance.sources(last)
     with st.expander(T["methods_title"], key="exp_methods"):
         st.caption(T["methods_help"])
-        st.code(rm.provenance.methods_text(srcs), language=None, wrap_lines=True)
+        st.code(rm.provenance.methods_text(srcs, last.get("extent")), language=None,
+                wrap_lines=True)
         st.markdown(f"**{T['references']}**")
         for ref in rm.provenance.references(srcs):
             st.markdown(f"- {ref}")

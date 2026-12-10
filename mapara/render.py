@@ -72,6 +72,8 @@ class MapContext:
     grid: object = None                          # the relief grid, if drawn
     relief_sea: object = None                    # its sea pixels (from coastlines)
     relief_failed: bool = False
+    _cop_land: object = None                     # Copernicus land, worked out once
+    _cop_outlines: bool = False                  # ... with Natural Earth outlines
 
     def use(self, what, dataset, version, ref=None, credit="", ok=True, files=()):
         """Record one data source as actually used (or wanted but missing)."""
@@ -284,6 +286,10 @@ def draw_background(c, aspect):
         c.grid = grid
         _record_relief(c, getattr(grid, "source", "?"))
         c.relief_sea = sea_mask(grid, a.data_dir)     # also for basin emphasis
+        if getattr(grid, "source", "") == "copernicus" and _cop_ne_coast(c):
+            land = _copernicus_land(c)
+            if land is not None and c._cop_outlines:
+                c.relief_sea = ~land[0]
         img = shaded_relief(grid, a.preset, a.exaggeration, a.green,
                             sea=c.relief_sea)
         if getattr(grid, "fill_failed", None):
@@ -311,44 +317,179 @@ def sea_mask(grid, data_dir):
     if getattr(grid, "source", "") not in ("etopo", "merged"):
         return None
     try:
-        from rasterio.features import rasterize
-        from rasterio.transform import from_origin
-        g = read_geoms(natural_earth("land10", data_dir),
-                       (grid.west - 1, grid.north - grid.nrows * grid.res - 1,
-                        grid.west + grid.ncols * grid.res + 1, grid.north + 1))
-        if not len(g):
-            return np.ones(grid.data.shape, bool)
-        land = rasterize(((geom, 1) for geom in g), out_shape=grid.data.shape,
-                         transform=from_origin(grid.west, grid.north, grid.res,
-                                               grid.res), fill=0, dtype="uint8")
-        return land == 0
+        return ~_ne_land(grid, data_dir)
     except Exception as exc:  # noqa: BLE001 - fall back to elevation
         print(f"Coastline mask not available ({exc}); sea decided by elevation.")
         return None
 
 
+def _ne_land(grid, data_dir):
+    """Natural Earth land (bool) on the cells of a grid."""
+    from rasterio.features import rasterize
+    from rasterio.transform import from_origin
+    g = read_geoms(natural_earth("land10", data_dir),
+                   (grid.west - 1, grid.north - grid.nrows * grid.res - 1,
+                    grid.west + grid.ncols * grid.res + 1, grid.north + 1))
+    if not len(g):
+        return np.zeros(grid.data.shape, bool)
+    return rasterize(((geom, 1) for geom in g), out_shape=grid.data.shape,
+                     transform=from_origin(grid.west, grid.north, grid.res,
+                                           grid.res), fill=0, dtype="uint8").view(bool)
+
+
+# How far from the Natural Earth sea the Copernicus "no value or 0 m" still
+# counts as sea: covers the generalised outline lying off the real coast,
+# without reaching up wide rivers at sea level (1.0.0, lower Xingu).
+SEA_REACH_KM = 3.0
+
+
+def _cop_ne_coast(c):
+    """The map draws the Natural Earth coastline (not the one traced from the
+    Copernicus relief)."""
+    return not getattr(getattr(c, "args", None), "coast_from_relief", False)
+
+
 def _copernicus_land(c):
     """(land mask, extent) from the Copernicus relief of this map, or None.
-    Copernicus has no values over the sea (and 0 m on its surface), so its own
-    grid is an exact land/sea mask at the relief's resolution."""
+    Copernicus has no values over the sea (and 0 m on its surface), but also
+    none, or 0 m, over wide rivers near sea level such as the lower Xingu and
+    Tapajós. So no value or 0 m is sea only where Natural Earth shows sea, or
+    within SEA_REACH_KM of it (1.0.0). When the map draws the Natural Earth
+    coastline, all of the Natural Earth sea is sea too, as with ETOPO, so the
+    sea, the coastline and the rivers agree (Amazon channel and estuary).
+    Without the Natural Earth outlines the elevation alone decides, as before."""
     g = c.grid
     if g is None or getattr(g, "source", "") != "copernicus":
         return None
+    if getattr(c, "_cop_land", None) is not None:
+        return c._cop_land
     z = g.data
     land = np.isfinite(z) & (z > 0)
-    return land, (g.west, g.west + g.ncols * g.res, g.north - g.nrows * g.res, g.north)
+    ne = None
+    if not land.all():
+        data_dir = getattr(getattr(c, "args", None), "data_dir", None)
+        try:
+            ne = _ne_land(g, data_dir) if data_dir else None
+        except Exception as exc:  # noqa: BLE001 - elevation alone decides
+            print(f"Coastline mask not available ({exc}); sea decided by elevation.")
+            ne = None
+        if ne is not None:
+            ne_sea = ~ne
+            if ne_sea.any():
+                land = land | ~_near_sea(ne, g, SEA_REACH_KM)
+                if _cop_ne_coast(c):
+                    land = land & ne
+            else:
+                land = np.ones_like(land)
+    c._cop_land = (land, (g.west, g.west + g.ncols * g.res,
+                          g.north - g.nrows * g.res, g.north))
+    c._cop_outlines = ne is not None or bool(land.all())
+    return c._cop_land
+
+
+def _map_land(c):
+    """(land mask, extent) of what this map shows as land, for cutting the
+    rivers at the coast; None where nothing is cut (own elevation files, whose
+    gaps have no value either)."""
+    g = getattr(c, "grid", None)
+    if g is not None:
+        src = getattr(g, "source", "")
+        if src == "copernicus":
+            land = _copernicus_land(c)
+            # without the outlines, missing values may be rivers: cut nothing
+            if land is None or not getattr(c, "_cop_outlines", False):
+                return None
+            if _cop_ne_coast(c):        # the sea is the Natural Earth one
+                return land
+            return _without_small_sea(land[0], g), land[1]
+        if src not in ("etopo", "merged"):
+            return None
+        sea = getattr(c, "relief_sea", None)
+        land = ~sea if sea is not None else np.isfinite(g.data) & (g.data > 0)
+        return land, (g.west, g.west + g.ncols * g.res,
+                      g.north - g.nrows * g.res, g.north)
+    # plain map (or the relief failed): the Natural Earth land it is drawn with
+    from .geo import Grid
+    west, east, south, north = c.extent
+    res = min(c.res, (east - west) / 200, (north - south) / 200)
+    pg = Grid(west, east, south, north, res)
+    try:
+        land = _ne_land(pg, getattr(c.args, "data_dir", None))
+    except Exception:  # noqa: BLE001 - no outlines: nothing to cut against
+        return None
+    return land, (pg.west, pg.west + pg.ncols * pg.res,
+                  pg.north - pg.nrows * pg.res, pg.north)
+
+
+# With the coastline traced from the Copernicus relief, its "sea" cells cut
+# the rivers when they reach the edge of the map (the open sea, however little
+# of it is in the frame) or form a body of at least SMALL_SEA_KM2 inside it.
+# Smaller patches inside the map are gaps of the relief within wide channels,
+# which would otherwise break a river into dashes (1.0.0, Amazon channel).
+SMALL_SEA_KM2 = 250.0
+
+
+def _without_small_sea(land, g):
+    sea = ~land
+    if not sea.any():
+        return land
+    import scipy.ndimage as ndi
+    lab = np.empty(sea.shape, np.int32)
+    n = ndi.label(sea, structure=np.ones((3, 3), bool), output=lab)
+    mid = math.radians(g.north - g.nrows * g.res / 2)
+    cell = (g.res * 110.574) * (g.res * 111.320 * math.cos(mid))
+    counts = np.zeros(n + 1, np.int64)
+    for i in range(0, lab.shape[0], 256):        # in strips: no 64-bit copy
+        counts += np.bincount(lab[i:i + 256].ravel(), minlength=n + 1)
+    sizes = counts * cell
+    keep = sizes >= SMALL_SEA_KM2
+    keep[np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])] = True
+    keep[0] = False
+    return ~keep[lab]
+
+
+def _near_sea(ne_land, g, km):
+    """True within km of the Natural Earth sea. Worked out on blocks of about
+    a quarter of km (so a fine grid costs little memory); the reach is
+    therefore exact to within one block."""
+    import scipy.ndimage as ndi
+    sea = ~ne_land
+    dy = g.res * 110.574
+    dx = g.res * 111.320 * math.cos(math.radians(g.north - g.nrows * g.res / 2))
+    f = max(1, int(km / 4 / max(dy, dx)))
+    h, w = sea.shape
+    H, W = -(-h // f), -(-w // f)
+    if f > 1:
+        pad = np.zeros((H * f, W * f), bool)
+        pad[:h, :w] = sea
+        coarse = pad.reshape(H, f, W, f).any(axis=(1, 3))
+        del pad
+    else:
+        coarse = sea
+    dist = ndi.distance_transform_edt(~coarse, sampling=(dy * f, dx * f))
+    near = (dist <= km)
+    del dist
+    if f > 1:
+        near = np.repeat(np.repeat(near, f, axis=0), f, axis=1)[:h, :w]
+    return near | sea
 
 
 def _has_sea(land):
     return not bool(land[0].all())
 
 
+# The notice Copernicus asks for when its data are adapted, as a shaded relief
+# is (1.0.0rc11, audit). Quoted as given, semicolon included.
+COPERNICUS_CREDIT = ("produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and "
+                     "© Airbus Defence and Space GmbH 2014-2018 provided under "
+                     "COPERNICUS by the European Union and ESA; all rights reserved")
+
+
 def _record_relief(c, source):
     a = c.args
     if source in ("copernicus", "merged"):
         c.use("Relief", "Copernicus DEM GLO-90", "90 m (AWS open data)", "copernicus",
-              "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, "
-              "provided under COPERNICUS by the European Union and ESA")
+              COPERNICUS_CREDIT)
     if source in ("etopo", "merged"):
         c.use("Relief" + (" (sea floor)" if source == "merged" else ""), "ETOPO 2022",
               "15 arc-second", "etopo", "NOAA National Centers for Environmental "
@@ -412,6 +553,8 @@ def draw_water(c):
         vector = str(a.output).lower().endswith((".pdf", ".svg"))
         tol = 0.0 if (a.max_quality or vector) else c.res * 0.5
         lines, area = load_rivers(a.rivers, c.extent, min_a, a.cache, tolerance=tol)
+        from .water import clip_rivers_to_land
+        lines, area = clip_rivers_to_land(lines, area, _map_land(c))
         if (c.grid is not None and not getattr(a, "open_water", False)
                 and getattr(c.grid, "source", "") in ("copernicus", "merged")):
             from .water import FLAT_WATER_MIN_LINES, straight_lines_over_water
@@ -435,7 +578,7 @@ def draw_water(c):
         c.use("Open water", "JRC Global Surface Water",
               f"occurrence 1984-2021, water at least {a.water_permanence}% of the "
               f"time; blocks retrieved {', '.join(dates) or 'unknown'} from the "
-              f"'LATEST' directory", "jrc", "Source: EC JRC/Google", ok=bool(ok),
+              f"folder VER5-0 (dataset v1.4)", "jrc", "Source: EC JRC/Google", ok=bool(ok),
               files=[n for n, _ in tiles_for(c.extent)])
 
 
@@ -453,9 +596,7 @@ def draw_boundaries(c):
                          linewidths=a.coast_width, zorder=2.9)
             print("Coastline traced from the Copernicus relief")
             c.use("Coastline", "Copernicus DEM GLO-90", "traced from the relief",
-                  "copernicus", "© DLR e.V. 2010-2014 and © Airbus Defence and "
-                  "Space GmbH 2014-2018, provided under COPERNICUS by the European "
-                  "Union and ESA")
+                  "copernicus", COPERNICUS_CREDIT)
         else:
             if getattr(a, "coast_from_relief", False):
                 print("Coastline from Natural Earth (tracing it from the relief "
@@ -857,6 +998,58 @@ def citation_metadata(output):
     return {}
 
 
+_PIL_LIMIT = threading.Lock()
+
+
+def save_figure(fig, output, dpi, box):
+    """Write the figure with the citation inside. PNG and TIFF are written in
+    RGB, with no transparency channel: the figure has no transparent part,
+    and some journal submission systems handle that channel badly
+    (1.0.0rc11). PDF and SVG are written by matplotlib as before.
+
+    rc12, from the rc11 review: the image Mapara has just drawn is opened by
+    Pillow with its size limit raised only to that image's own size and only
+    for that moment (a 17 cm figure at 2400 dpi is above Pillow's default
+    limit). The limit is never switched off. The image is converted once,
+    without the extra full-size copies of rc11 (measured, see memory.RGB_PIXEL)."""
+    meta = citation_metadata(output)
+    out = str(output).lower()
+    if not out.endswith((".png", ".tif", ".tiff")):
+        fig.savefig(output, dpi=dpi, bbox_inches=box, **meta)
+        return
+    import io
+    from PIL import Image, PngImagePlugin
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=dpi, bbox_inches=box)
+    with buf.getbuffer() as view:                 # PNG header: width, height
+        head = bytes(view[16:24])
+    pixels = int.from_bytes(head[:4], "big") * int.from_bytes(head[4:], "big")
+    buf.seek(0)
+    with _PIL_LIMIT:
+        old = Image.MAX_IMAGE_PIXELS
+        if old is not None:
+            Image.MAX_IMAGE_PIXELS = max(old, pixels)
+        try:
+            im = Image.open(buf)
+            im.load()
+        finally:
+            Image.MAX_IMAGE_PIXELS = old
+    del buf
+    if im.mode == "RGBA" and im.getextrema()[3][0] < 255:   # never expected
+        white = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        im = Image.alpha_composite(white, im)
+    rgb = im.convert("RGB")
+    del im
+    if out.endswith(".png"):
+        info = PngImagePlugin.PngInfo()
+        for k, v in meta["metadata"].items():
+            info.add_itxt(k, v)
+        rgb.save(output, format="PNG", dpi=(dpi, dpi), pnginfo=info)
+    else:                                         # TIFF: lossless, much smaller
+        rgb.save(output, format="TIFF", dpi=(dpi, dpi), compression="tiff_lzw",
+                 tiffinfo=meta["pil_kwargs"]["tiffinfo"])
+
+
 HIDDEN_POINTS_NOTICE = (
     "**Points possibly hidden under other symbols.** At this map scale, some points "
     "may be covered by another symbol and be hard to see. {lines}{advice} No point "
@@ -1041,11 +1234,8 @@ def _render(args):
     report_hidden_points(c)            # at the final size, as printed
     _named(c, "river-names", draw_river_names, c)   # letters in points: final size
     draw_signature(c)
-    meta = citation_metadata(args.output)
-    if "pil_kwargs" in meta:                     # TIFF: lossless, much smaller
-        meta["pil_kwargs"]["compression"] = "tiff_lzw"
     box = final_box(c)
-    c.fig.savefig(args.output, dpi=args.dpi, bbox_inches=box, **meta)
+    save_figure(c.fig, args.output, args.dpi, box)
     print(f"Saved {args.output}")
     return {"extent": tuple(c.extent), "inside": len(c.inside),
             "outside": len(c.pts) - len(c.inside), "used": c.used,

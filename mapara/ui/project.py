@@ -8,6 +8,7 @@ A project is a zip file with
 Paths of the computer (data folder, own elevation file) are not stored, so a
 project also opens on a colleague's computer.
 """
+import copy
 import io
 import math
 import json
@@ -54,7 +55,8 @@ def make_project(settings, paths, points_df, dem_files=(), dem_required=None):
         for i, row in points_df[EDIT_COLS].iterrows():
             edits[i] = [bool(row["Include"]), bool(row["Type locality"]),
                         str(row["Name"])]
-    meta = {"format": FORMAT, "mapara": rm.VERSION,
+    from .config import LOOK_RULE
+    meta = {"format": FORMAT, "mapara": rm.VERSION, "look_rule": LOOK_RULE,
             "saved": time.strftime("%Y-%m-%d %H:%M"),
             "files": [p.name for p in paths],
             "dem": list(dem_required) if dem_required else
@@ -303,19 +305,33 @@ def current_settings():
     return out
 
 
-def project_bytes(model, settings=None):
+# What the project file needs from the session besides the settings
+# (1.0.0: the file is built when the button is clicked, outside the page run,
+# where Streamlit gives an empty session; so these are taken while the page
+# is drawn, with the settings).
+DEM_STATE_KEYS = ("dem_required", "dem_pick", "dem_file")
+
+
+def dem_state():
+    """A copy of the session values that say which elevation files the map uses."""
+    s = st.session_state
+    return {k: copy.deepcopy(s.get(k)) for k in DEM_STATE_KEYS}
+
+
+def project_bytes(model, settings=None, state=None):
     """The current map as a .mapara file (built only when downloaded).
-    settings: a snapshot taken while the page was drawn."""
+    settings and state: snapshots taken while the page was drawn (the
+    download runs outside the page, where the session is not available)."""
     settings = dict(settings if settings is not None else current_settings())
     settings["prev_files"] = [p.name for p in model.paths]
-    s = st.session_state
-    if dem_problem():
+    s = st.session_state if state is None else state
+    if dem_problem(state):
         # the elevation file this project needs is still missing here: keep
         # the requirement as it was, never replace it by what happens to exist
         return make_project(settings, model.paths, model.points_df,
                             dem_required=s.get("dem_required") or [])
     from .own_relief import check, wanted
-    dem_files, _ = check(wanted())
+    dem_files, _ = check(wanted() if state is None else wanted(state))
     return make_project(settings, model.paths, model.points_df, dem_files)
 
 
@@ -435,6 +451,10 @@ def open_project():
                                    meta.get("mapara", "0"))
     settings, clashes = migrate_names(settings, meta.get("mapara", "0"))
     apply_project(s, settings, edits, meta)
+    if meta.get("look_rule", 1) == 1:       # saved before 1.0.0rc11
+        s["rule1_look"] = True
+    else:
+        s.pop("rule1_look", None)
     s["upload_key"] = f"uploads_{int(time.time() * 1000)}"   # empty upload box
     for k in ("points_sig", "points_df", "export", "preview_sig"):
         s.pop(k, None)
@@ -451,15 +471,16 @@ def open_project():
         s["style_msg"] += " " + T["names_merged_kept"].format(n=marked)
 
 
-def dem_problem():
+def dem_problem(state=None):
     """The name of the elevation file an opened project needs but that is not
     available on this computer (checked by name and SHA-256), or None."""
     from .own_relief import wanted
-    s = st.session_state
+    s = st.session_state if state is None else state
     need = s.get("dem_required") or []
     if not need:
         return None
-    have = {p.name: p for p in wanted() if p.is_file()}
+    have = {p.name: p for p in (wanted() if state is None else wanted(state))
+            if p.is_file()}
     for d in need:
         f = have.get(d["name"])
         if f is None or _sha(f) != d["sha256"]:

@@ -211,6 +211,10 @@ T["pt"] = dict(
            "em <i>Configurações → Aplicativos → Configurações avançadas de aplicativos → "
            "Aliases de execução de aplicativo</i>."),
     s2="2. Colocar a pasta do programa no lugar",
+    already_mac=("Se você já descompactou o zip, confira apenas se a pasta Mapara está num lugar "
+                 "fixo, fora de Downloads, e siga para o passo 3."),
+    already_win=("Se você já extraiu o zip sem marcar Desbloquear, apague a pasta Mapara e refaça "
+                 "este passo desde o início."),
     place_mac=[f"Dê duplo clique no arquivo <b>Mapara_mac_v{VERSION}.zip</b>. O Mac cria a "
                "pasta <b>Mapara</b>.",
                "Mova essa pasta para <b>Documentos</b> (ou outro local fixo). Evite a pasta "
@@ -220,7 +224,11 @@ T["pt"] = dict(
                "marque <b>Desbloquear</b> e clique em OK. Assim o Windows não bloqueia os "
                "arquivos do Mapará.",
                f"Clique com o botão direito em <b>Mapara_windows_v{VERSION}.zip</b> → "
-               "<b>Extrair tudo...</b> → escolha <b>Documentos</b> → Extrair.",
+               "<b>Extrair tudo...</b> → escolha <b>Documentos</b> → Extrair. Se o OneDrive "
+               "do seu computador faz backup da pasta Documentos, extraia em outra pasta, por "
+               "exemplo a sua pasta de usuário (C:\\Users\\seu nome). O Mapará grava vários GB "
+               "dentro da própria pasta, o que pode encher o OneDrive e bloquear arquivos "
+               "durante a sincronização.",
                "Confira que existe a pasta <b>Documentos\\Mapara</b> com os arquivos dentro."],
     zipwarn=("<b>Não rode o programa de dentro do zip.</b> O Windows deixa abrir um zip como se "
              "fosse uma pasta, mas os arquivos .bat não funcionam assim. Sempre use "
@@ -497,6 +505,10 @@ T["en"] = dict(
            "the installer again and tick the box. You can also turn off the Store shortcut in "
            "<i>Settings → Apps → Advanced app settings → App execution aliases</i>."),
     s2="2. Put the program folder in place",
+    already_mac=("If you have already unzipped the file, just check that the Mapara folder is in a "
+                 "fixed place, outside Downloads, and go to step 3."),
+    already_win=("If you have already extracted the zip without ticking Unblock, delete the Mapara "
+                 "folder and do this step again from the start."),
     place_mac=[f"Double click the file <b>Mapara_mac_v{VERSION}.zip</b>. The Mac creates the "
                "folder <b>Mapara</b>.",
                "Move this folder to <b>Documents</b> (or another fixed location). Avoid the "
@@ -506,7 +518,10 @@ T["en"] = dict(
                "<b>Properties</b>, tick <b>Unblock</b> at the bottom of the window and click OK. "
                "This keeps Windows from blocking Mapará's files.",
                f"Right click <b>Mapara_windows_v{VERSION}.zip</b> → <b>Extract All...</b> → "
-               "choose <b>Documents</b> → Extract.",
+               "choose <b>Documents</b> → Extract. If OneDrive backs up your Documents folder, "
+               "extract to another folder, for example your user folder (C:\\Users\\your "
+               "name). Mapará writes several GB inside its own folder, which can fill OneDrive "
+               "and lock files while it syncs.",
                "Check that the folder <b>Documents\\Mapara</b> exists with the files inside."],
     zipwarn=("<b>Do not run the program from inside the zip.</b> Windows lets you open a zip as "
              "if it were a folder, but .bat files do not work that way. Always use <i>Extract "
@@ -733,7 +748,8 @@ def install_story(osname, lang):
           P(t["py_ok"](mac))]
     if not mac:
         s.append(box([t["store"]], WARN, t["attention"]))
-    s += [H1(t["s2"]), bullets(t["place_mac"] if mac else t["place_win"])]
+    s += [H1(t["s2"]), P(t["already_mac"] if mac else t["already_win"]),
+          bullets(t["place_mac"] if mac else t["place_win"])]
     if not mac:
         s.append(box([t["zipwarn"]], WARN, t["attention"]))
     s += [KeepTogether([P(t["contents"])] +       # one level of KeepTogether only

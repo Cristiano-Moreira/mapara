@@ -49,7 +49,7 @@ if errorlevel 1 (
 )
 echo Installed compatible library versions (not the exact tested ones).
 :check
-%PY% -c "import streamlit, rasterio, pyogrio, shapely, matplotlib, scipy, numpy"
+%PY% -c "import streamlit, rasterio, pyogrio, shapely, matplotlib, scipy, numpy, pandas, PIL"
 if errorlevel 1 (
   echo.
   echo Some libraries could not be loaded. See the messages above.

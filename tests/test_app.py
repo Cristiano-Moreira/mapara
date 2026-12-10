@@ -70,7 +70,7 @@ def test_legend_name_formats():
 
 def test_default_looks_follow_position():
     at = new_app(["your_species.kml", "south_america_beetles.csv"])
-    assert square_colours(at)[:2] == ["#b3262d", "#0072b2"]
+    assert square_colours(at)[:2] == ["#b3262d", "#56b4e9"]      # rc11 order
 
 
 def test_table_columns_and_checks():

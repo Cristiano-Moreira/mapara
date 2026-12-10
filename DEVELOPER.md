@@ -1,5 +1,7 @@
 # Notes for whoever maintains the code
 
+Mapará was written with the help of an AI assistant (Claude, by Anthropic). The conception, specifications, testing and every decision are the author's. Each change was checked by automated tests and by external review.
+
 ## Layout
 
 | Path | What it is |
@@ -344,10 +346,13 @@ and are disabled before any size would leave the size boxes' bounds (3 to 20).
 
 Both launchers first run `python -m mapara.launch`. If Mapará's address
 (port 8501) is free, Mapará starts. If it is taken, the window says that
-Mapará or another program is there, how to find an open Mapará in the
-browser, and how to close the other copy, and Mapará does not start (exit
-code 3). Any other failure of the check lets the launcher start as before.
-The check never closes or opens anything. rc8 and rc9 identified the other
+Mapará or another program is there and how to close the other copy, and
+Mapará does not start (exit code 3). Since 1.0.0rc11 pressing Enter shows
+the address in the browser (`webbrowser.open`), the common case being a
+Mapará left running after its tab was closed. Nothing is opened without
+Enter: no answer (end of input) or Ctrl+C opens nothing. Any other failure
+of the check lets the launcher start as before. The check never closes a
+program and never starts one. rc8 and rc9 identified the other
 copy from a record and offered to close it, but the reviewer showed that no
 simple check proves which program holds the port (a reused process number,
 another Streamlit app, several local addresses on Windows), so 1.0.0rc10
@@ -376,8 +381,10 @@ every redraw caused the "vanishing selection" bugs of versions 0.10–0.11.
 
 ## Releasing a new version
 
-1. Change `VERSION` in `mapara/meta.py` and `version`/`date-released` in `CITATION.cff`, and the version in the README citation.
+1. Change `VERSION` in `mapara/meta.py` and `version`/`date-released` in `CITATION.cff`, and the version in the README citation. The DOI is in `meta.DOI`, `CITATION.cff`, the README and the manuals.
 2. Rebuild the manuals (`cd docs/source/manual && python3 build_all.py`, after changing the revision and its month in `docs/source/manual/edition.py`) and the installation guides (`cd docs/source/guides && python3 build_guides.py`). Both write into `docs/` and take the version from `mapara/meta.py`. In the packages they sit next to `app.py` as `MANUAL_Mapara.pdf`, `MANUAL_Mapara_EN.pdf`, `INSTALACAO_*.pdf` and `INSTALLATION_*.pdf`. Also change the version in the first line of `requirements.txt` (`tools/LEIA-ME.txt` gets it automatically).
 3. Run the tests, once in normal order and at least once in random order.
 4. Build the packages with `python3 tools/make_release.py` (writes the three zips into `dist/` and stops with an error if a package breaks the rules above), unzip them in a fresh folder and run the suite from the repository package.
-5. On GitHub, create a release with the tag `v` + version (e.g. `v1.0.0`). Zenodo then archives it and gives it a DOI.
+5. On GitHub, create a release with the tag `v` + version (e.g. `v1.0.0`), with the three zips and the four installation guides as separate PDFs, and their SHA-256 in the text.
+6. Publish the same files on Zenodo by hand. The DOI 10.5281/zenodo.24134574 is reserved for 1.0.0 in an unpublished draft: publish 1.0.0 in that draft, never in a new record, and never delete the draft. Each later version is added with "New version" on the 1.0.0 record, so all versions share one concept DOI.
+7. Never switch on the automatic GitHub and Zenodo integration for this repository. It cannot be attached to an existing record: a release would create a second record with another concept DOI, splitting the citations, and a published record cannot be deleted (1.0.0rc11, from the audit).

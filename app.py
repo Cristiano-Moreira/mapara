@@ -32,7 +32,6 @@ widgets.inject_css()
 save_clicked, new_name = points.header_and_styles()
 model = data.Model(status=data.data_status(st.session_state.data_folder))
 points.gather_files(model)                       # read files before drawing
-points.project_row(model)
 model.points_df = data.points_table(model.records)
 data.derive(model)
 
@@ -42,6 +41,10 @@ with tab_pts:
     points.files_section(model)
     points.grouping_section(model)
 data.derive_view(model)
+# after derive_view: a project saved before rc11 has just been given its old
+# look there, and the Save button must take it on this very run (rc12; drawn
+# in the place kept for it under the styles row)
+points.project_row(model)
 with tab_pts:
     points.taxa_section(model)
     points.star_section()

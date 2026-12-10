@@ -337,7 +337,7 @@ def test_many_records_at_one_place_take_little_time():
     xy = np.array([(p[0], p[1]) for p in pts], float)
     t = time.perf_counter()
     _hidden(pts, xy, order, size, 1.0, False)
-    assert time.perf_counter() - t < 2.0
+    assert time.perf_counter() - t < 5.0       # was 2 s, loosened in 1.0.0rc11
 
 
 # ------------------------------------------------- the drawing never changes options

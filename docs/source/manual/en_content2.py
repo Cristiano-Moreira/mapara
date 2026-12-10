@@ -34,6 +34,7 @@ P.append(sec("s16", "Coast and political boundaries", f"""
 <p>In <b>Boundaries</b>, turn on the coastline and choose the political divisions. Adjust colour, style and thickness so that the background does not compete with the records.</p>
 <p><b>State borders only for</b> restricts state boundaries to the chosen countries. This helps reduce unnecessary information in wide maps.</p>
 <p><b>Coastline from</b> lets you use Natural Earth or, when available, a coast derived from the Copernicus relief. The second option can improve visual coherence in regional coastal maps.</p>
+<p>HydroRIVERS lines end at the coastline drawn on the map. HydroRIVERS has a coastline of its own, which in wide estuaries such as the Amazon mouth agrees neither with Natural Earth nor with the relief. With Copernicus relief, areas without elevation or at 0 m are treated as sea only near the Natural Earth sea. Wide rivers near sea level, such as the lower Xingu, remain rivers, and the open water shows them.</p>
 {box("The coast derived from the relief is an approximation that depends on the grid. It is not an exact coastline, nor one updated for all tides.")}
 <div class="clearfix"></div>
 {fig(14, 26, "Coastal example with records of <i>Scleromystax barbatus</i> and <i>S. prionotos</i>.", "center", width=300)}
@@ -47,6 +48,7 @@ P.append(sec("s17", "Highlighting basins", f"""
 <li>In <b>Locator map</b>, turn on basin colouring if you also want to show it in the locator map.</li>
 </ol>
 <p>HydroBASINS levels 1–12 represent hierarchical subdivisions. Higher numbers correspond to more detailed subdivisions. They are not area classes with a universal size.</p>
+<p>Depending on the selected level, a unit may represent an entire tributary basin or only a subdivision of it. In the Amazon, for example, level 3 is the whole basin, and at level 4 the Tapajós and the Xingu each appear whole. At more detailed levels the same river is split into stretches, and the emphasis shows only the stretches that contain records. A record on the main channel of a larger river adds the stretch of that channel where it lies.</p>
 <p>Records in different units can highlight more than one basin. Check the selection, especially near drainage divides, and compare levels if the chosen unit does not match your question.</p>
 <p class="after">If the layer is not available, use the HydroBASINS download in the 4 · Data tab. A missing highlight can be caused by missing data or by the relation between the points and the selected units. Read the notices.</p>
 """))
@@ -99,7 +101,7 @@ P.append(sec("s21", "Preview and notices", f"""
 {box("A figure can be generated even without some requested layer. The absence of a fatal error does not confirm that all the desired datasets were drawn.")}
 """))
 P.append(sec("s22", "Exporting: size and format", f"""
-{fig(22, 42, "Top of Export: width, file name, format, resolution and the program reference.", "wide", width=300)}
+{fig(22, 42, "Top of Export: width, file name, format, resolution and the program reference.", "wide", width=240)}
 <table class="t2"><colgroup><col style="width:16%"><col></colgroup>
 <tr><th>Format</th><th>Use</th></tr>
 <tr><td>PNG</td><td>Raster image, practical for checking and many submissions.</td></tr>
@@ -144,7 +146,7 @@ P.append(sec("s25", "Styles for other maps", f"""
 {fig(26, 50, "Colour relief.", "inrow")}
 {fig(27, 52, "Plain map.", "inrow")}
 </div>
-{fig(28, 54, "Greyscale for print. The comparison uses the same area and the same records.", "center")}
+{fig(28, 54, "Greyscale for print. The comparison uses the same area and the same records.", "center", width=290)}
 <p>The preset styles <b>Colour relief</b>, <b>Plain map</b> and <b>Greyscale for print</b> are starting points. Choose one, adjust the appearance and check how it works for the area and taxa of your map.</p>
 <ul>
 <li><b>Save:</b> keeps the current appearance under a name for reuse.</li>

@@ -88,6 +88,8 @@ P.append(sec("s6", "Arquivos de pontos", f"""
 <p>Cada arquivo aparece com um resumo do número de pontos, localidades-tipo, gêneros e espécies reconhecidos. Confira esse resumo antes de ajustar o mapa.</p>
 <p>Abra <b>Columns</b> se o programa tiver associado uma informação à coluna errada. Você informa quais campos contêm longitude, latitude, gênero, espécie, status de tipo e nome do ponto. O arquivo original não é modificado.</p>
 <p>Você pode reunir vários arquivos no mesmo mapa, e o programa não impõe um limite fixo de arquivos. O envio aceita até <b>200 MB por arquivo</b>, e a capacidade prática depende do conteúdo dos arquivos e da memória disponível. Em geral, milhares de pontos funcionam bem. Com dezenas de milhares, o desenho e a tabela de pontos ficam mais lentos.</p>
+<p>Cada arquivo de pontos enviado é copiado para a pasta <b>.uploads</b>, dentro da pasta do Mapará, e aparece depois em <b>reuse files added before</b>. As cópias ficam no computador e não são enviadas a lugar nenhum. Para apagá-las, feche o Mapará e apague os arquivos dessa pasta. No Mac ela fica oculta no Finder, e Command+Shift+ponto mostra as pastas ocultas. Antes de copiar a pasta do Mapará para outra pessoa, apague o conteúdo de .uploads e o arquivo .last_session.json, que guarda os nomes dos táxons da última sessão.</p>
+<p class="note">Se editar o CSV à mão, prefira o formato com espaços (47 34 48 W), que dispensa aspas. A aspa ASCII (") dos segundos exige tratamento especial dentro de um CSV, e o Excel faz isso sozinho ao salvar.</p>
 <h2>KML e KMZ</h2>
 <p>Além do nome e da pasta do marcador, o Mapará pode ler campos de <b>ExtendedData</b> e informações estruturadas na descrição: linhas como <b>Taxon:</b> <i>Hoplias lacerdae</i> e <b>Type status:</b> Holotype, ou tabelas. Quando reconhecidos, esses campos ficam disponíveis em Columns.</p>
 <h2>Um arquivo não precisa representar uma espécie</h2>
@@ -112,18 +114,18 @@ P.append(sec("s7", "Coordenadas e CSV", """
 <tr><td>Graus, minutos e segundos</td><td>47°34′48″W ou 47 34 48 W</td></tr>
 <tr><td>Graus e minutos decimais</td><td>47 34.8 W</td></tr>
 <tr><td>Com letras d, m e s</td><td>47d34m48sW</td></tr></table>
-<p>Cada coordenada deve ficar inteira em uma célula. Indique o hemisfério por letra ou sinal: oeste e sul são negativos. Sem indicação, o valor é interpretado como leste ou norte. São aceitos N, S, E, W, L e O. Minutos e segundos devem ser menores que 60. Dois-pontos, como 47:34:48, não são aceitos.</p>
+<p>Cada coordenada deve ficar inteira em uma célula. Indique o hemisfério por letra ou sinal: oeste e sul são negativos. Sem indicação, o valor é interpretado como leste ou norte. São aceitos N, S, E e W, e também L (leste) e O (oeste). O é sempre oeste, mesmo em arquivos em alemão, em que O indica leste (Ost). Minutos podem ser marcados com ', ’, ´ ou ‘, e segundos com ", '', ’’ ou ´´. Minutos e segundos devem ser menores que 60. Dois-pontos, como 47:34:48, não são aceitos.</p>
 <p><b>Linhas recusadas.</b> Uma linha fica fora do mapa quando o programa não consegue interpretar a coordenada de forma inequívoca. Os casos são:</p>
 <ul class="compact">
 <li>célula vazia ou que não é número (<i style="white-space:nowrap">s/d</i>)</li>
 <li>minutos ou segundos de 60 ou mais</li>
 <li>letra de hemisfério do eixo errado (W na latitude) ou em conflito com o sinal (<i>-47 E</i>)</li>
 <li>números a mais</li>
+<li>segundos sem minutos, como 22°30"S</li>
 <li>valores além de ±90 (latitude) ou ±180 (longitude)</li>
 <li>linha do CSV com mais campos que o cabeçalho, em geral por uma vírgula a mais num texto sem aspas (<i>rio X, afluente</i>)</li>
 </ul>
 <p>Os avisos sob o mapa mostram arquivo, número da linha e motivo. Corrija o original e importe de novo.</p>
-<p class="note">Se editar o CSV à mão, prefira o formato com espaços (47 34 48 W), que dispensa aspas. A aspa ASCII (") dos segundos exige tratamento especial dentro de um CSV, e o Excel faz isso sozinho ao salvar.</p>
 """))
 # ------------------------------------------------------------------ p8
 P.append(sec("s8", "Agrupar e filtrar", f"""
@@ -136,7 +138,7 @@ P.append(sec("s8", "Agrupar e filtrar", f"""
 </ul>
 <p>Use <b>Show only these genera</b> e <b>Show only these species</b> para selecionar os grupos que quer mostrar. Os filtros não apagam o arquivo original.</p>
 <p>Ao agrupar por espécie, <b>Colour by genus, symbol by species</b> (símbolos em dois níveis) usa uma cor por gênero e diferencia as espécies por símbolos.</p>
-{box("A posição dos táxons na lista pode mudar quando você filtra os dados. As cores automáticas seguem essa posição, mas escolhas manuais acompanham o nome.")}
+{box("As cores e os símbolos automáticos seguem a posição do táxon entre todos os táxons dos arquivos abertos. Filtrar ou desmarcar registros não muda a aparência dos demais. Escolhas manuais acompanham o nome.")}
 <h2>Confira o que cada nome significa</h2>
 <p>Para o programa, <i>Thayeria tapajonica</i>, <i>T. tapajonica</i> e outra grafia são nomes diferentes. Padronize a identificação na base quando quiser reuni-los.</p>
 <p>O sublinhado é lido como espaço: <i>Gobio_gobio</i> é o mesmo que <i>Gobio gobio</i>. Abreviações como sp, cf. e aff. aparecem como estão no arquivo e podem ser editadas no texto da legenda.</p>
@@ -156,7 +158,7 @@ P.append(sec("s9", "Aparência dos táxons", f"""
 <li>O nome mostrado na legenda é guardado separadamente. Uma abreviação gráfica não une grupos com identificações diferentes.</li>
 <li><b>Reset</b>, em Style, apaga as cores, os símbolos e os tamanhos escolhidos à mão. Os nomes mostrados na legenda são mantidos. Estilos e projetos salvos também podem guardar essas escolhas.</li>
 </ul>
-{box("Para comparar mapas diferentes de um mesmo trabalho, escolha manualmente as cores dos táxons principais. Isso evita que uma mudança de posição na lista altere sua representação.")}
+{box("Mapas feitos com os mesmos arquivos mantêm as mesmas cores e símbolos. Abrir ou retirar arquivos muda a posição dos táxons. Para manter a aparência entre trabalhos diferentes, escolha manualmente as cores dos táxons principais. Projetos salvos em versões anteriores abrem com as cores e os símbolos que tinham.")}
 """))
 # ------------------------------------------------------------------ p10
 P.append(sec("s10", "Localidades-tipo e nomes", f"""
@@ -164,6 +166,7 @@ P.append(sec("s10", "Localidades-tipo e nomes", f"""
 <p>A estrela é um recurso gráfico para destacar localidades associadas aos tipos. O reconhecimento automático considera status como <b>holótipo, lectótipo, neótipo e síntipo</b>, em português ou inglês. Parátipos e paralectótipos não recebem estrela automaticamente.</p>
 <p>O status pode estar em campos como <b>type</b>, <b>type status</b>, <b>typeStatus</b>, <b>type_category</b>, <b>status</b> ou <b>tipo</b>. Confira em Columns qual campo foi utilizado.</p>
 <p>Em <b>Type locality</b>, altere o texto da legenda e o tamanho relativo da estrela. A estrela entra na legenda sempre que houver uma no mapa. Com um único táxon, escolha <b>Legend → Show: always</b> para a legenda aparecer. Em <b>Point names</b>, escolha mostrar nomes de todos os pontos, somente dos destacados ou de nenhum.</p>
+<p>Em mapas com muitos registros, mostrar o nome de todos os pontos costuma produzir nomes sobrepostos e ilegíveis. Nesses casos, mostre só os nomes das localidades-tipo, ou nenhum, e identifique os demais registros na legenda da figura ou numa tabela do material examinado.</p>
 <p>Em escalas pequenas, um ponto pode ficar escondido sob a estrela de uma localidade-tipo próxima. O Mapará avisa quando isso acontece. Para ver os dois, marque <b>Draw points over the stars</b>: o símbolo do táxon é desenhado sobre a estrela, sem deslocar nenhum ponto.</p>
 <h2>Símbolo e status de tipo são distintos</h2>
 <p>Na tabela, a coluna <b>Type locality</b> permite marcar ou desmarcar a estrela. Essa edição não transforma um exemplar em tipo nem altera o status de tipo original. O CSV exportado conserva o status e a escolha da estrela em colunas separadas.</p>
@@ -255,6 +258,7 @@ P.append(sec("s16", "Costa e divisões políticas", f"""
 <p>Em <b>Boundaries</b>, ligue a linha de costa e escolha as divisões políticas. Ajuste cor, estilo e espessura sem deixar que o fundo concorra com os registros.</p>
 <p><b>State borders only for</b> restringe as divisas estaduais aos países escolhidos. Isso ajuda a reduzir informação desnecessária em mapas amplos.</p>
 <p><b>Coastline from</b> permite usar Natural Earth ou, quando disponível, uma costa derivada do relevo Copernicus. A segunda opção pode melhorar a coerência visual em mapas costeiros regionais.</p>
+<p>As linhas do HydroRIVERS terminam na costa desenhada no mapa. O HydroRIVERS tem uma costa própria, que em estuários largos, como a foz do Amazonas, não coincide com a do Natural Earth nem com a do relevo. Com o relevo Copernicus, áreas sem altitude ou a 0 m só são tratadas como mar perto do mar do Natural Earth. Rios largos perto do nível do mar, como o baixo Xingu, continuam sendo rio, e a água aberta os mostra.</p>
 {box("A costa derivada do relevo é uma aproximação dependente da grade, não uma linha de costa exata ou atualizada para todas as marés.")}
 <div class="clearfix"></div>
 {fig(14, 26, "Exemplo costeiro com registros de <i>Scleromystax barbatus</i> e <i>S. prionotos</i>.", "center", width=300)}
@@ -269,6 +273,7 @@ P.append(sec("s17", "Destacar bacias", f"""
 <li>Em <b>Locator map</b>, ative a coloração da bacia se quiser mostrá-la também no mapa de localização.</li>
 </ol>
 <p>Os níveis 1–12 do HydroBASINS representam subdivisões hierárquicas: números maiores correspondem a subdivisões mais detalhadas. Não são classes de área com um tamanho universal.</p>
+<p>Dependendo do nível escolhido, uma unidade pode representar a bacia inteira de um afluente ou apenas uma subdivisão dela. Na Amazônia, por exemplo, o nível 3 é a bacia toda, e no nível 4 o Tapajós e o Xingu aparecem cada um inteiro. Em níveis mais detalhados, o mesmo rio é dividido em trechos, e o destaque mostra só os trechos que contêm registros. Um registro na calha de um rio maior acrescenta o trecho da calha onde ele está.</p>
 <p>Registros em unidades distintas podem destacar mais de uma bacia. Confira a seleção, principalmente perto de divisores de drenagem, e compare níveis se a unidade escolhida não corresponde à sua pergunta.</p>
 <p class="after">Se a camada não estiver disponível, use o download de HydroBASINS na aba 4 · Data. A ausência de destaque pode ser causada por dados faltantes ou pela relação entre os pontos e as unidades selecionadas. Leia os avisos.</p>
 """))
@@ -326,7 +331,7 @@ P.append(sec("s21", "Pré-visualização e avisos", f"""
 """))
 # ------------------------------------------------------------------ p22
 P.append(sec("s22", "Exportar: tamanho e formato", f"""
-{fig(22, 42, "Parte superior de Export: largura, nome do arquivo, formato, resolução e referência do programa.", "wide", width=300)}
+{fig(22, 42, "Parte superior de Export: largura, nome do arquivo, formato, resolução e referência do programa.", "wide", width=240)}
 <table class="t2"><colgroup><col style="width:16%"><col></colgroup>
 <tr><th>Formato</th><th>Uso</th></tr>
 <tr><td>PNG</td><td>Imagem raster, prática para conferência e muitas submissões.</td></tr>
@@ -374,7 +379,7 @@ P.append(sec("s25", "Estilos para outros mapas", f"""
 {fig(26, 50, "Colour relief.", "inrow")}
 {fig(27, 52, "Plain map.", "inrow")}
 </div>
-{fig(28, 54, "Greyscale for print. A comparação usa a mesma área e os mesmos registros.", "center")}
+{fig(28, 54, "Greyscale for print. A comparação usa a mesma área e os mesmos registros.", "center", width=290)}
 <p>Os estilos prontos <b>Colour relief</b>, <b>Plain map</b> e <b>Greyscale for print</b> são pontos de partida. Escolha um, ajuste a aparência e confira como ele funciona para a área e os táxons do seu mapa.</p>
 <ul>
 <li><b>Save:</b> guarda a aparência atual com um nome para reutilizar.</li>
@@ -411,7 +416,7 @@ P.append(sec("s27", "Fontes, versões e créditos", """
 <p>Use o registro de cada exportação para identificar as fontes efetivamente utilizadas. A tabela abaixo descreve as bases da versão de referência, mas não substitui a conferência das versões registradas nem das condições de uso de cada conjunto.</p>
 <table class="t3"><colgroup><col style="width:22%"><col style="width:33%"><col></colgroup>
 <tr><th>Camada</th><th>Fonte</th><th>Referência e crédito</th></tr>
-<tr><td>Relevo terrestre</td><td>Copernicus DEM GLO-90</td><td>ESA (2021). Preserve a atribuição indicada para DLR, Airbus e Copernicus/ESA.</td></tr>
+<tr><td>Relevo terrestre</td><td>Copernicus DEM GLO-90</td><td>ESA (2021). Crédito pedido: “produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved”.</td></tr>
 <tr><td>Relevo e batimetria</td><td>ETOPO 2022, 15 segundos de arco</td><td>NOAA/NCEI. Cite o conjunto de dados.</td></tr>
 <tr><td>Relevo próprio</td><td>Arquivo selecionado</td><td>Cite a fonte original e cumpra suas condições de uso.</td></tr>
 <tr><td>Rios e bacias</td><td>HydroRIVERS v1.0 e HydroBASINS v1c</td><td>Lehner &amp; Grill (2013), documentação e condições do HydroSHEDS.</td></tr>
@@ -454,7 +459,7 @@ P.append(sec("s29", "Problemas comuns", """
 <tr><td>Pontos faltando</td><td>Confira avisos de importação, Include, filtros de Grouping e limites de Area. Compare as categorias do registro da figura.</td></tr>
 <tr><td>Ponto no mar ou distante</td><td>Confira longitude/latitude, sinais, colunas e sistema de referência. Depois verifique a fonte original e a precisão da base cartográfica.</td></tr>
 <tr><td>Mapa não muda</td><td>Confira Live preview. Se estiver desligado, use Redraw now.</td></tr>
-<tr><td>Versão anterior após atualizar</td><td>Se, depois de atualizar, o programa continuar mostrando a versão anterior, outra cópia do Mapará está aberta. O iniciador avisa quando o endereço do programa já está ocupado. Feche a outra cópia e abra o Mapará de novo. Se não a encontrar, reinicie o computador.</td></tr>
+<tr><td>Versão anterior após atualizar</td><td>Se, depois de atualizar, o programa continuar mostrando a versão anterior, outra cópia do Mapará está aberta. O iniciador avisa quando o endereço do programa já está ocupado e oferece mostrar no navegador o que está aberto ali. Se for uma versão anterior, feche essa cópia e abra o Mapará de novo. Se não a encontrar, reinicie o computador.</td></tr>
 <tr><td>Aviso de que a pasta exports não foi restaurada</td><td>Em geral, um dos arquivos estava em uso, por exemplo aberto em outro programa. O aviso lista o que ficou na pasta. As cópias anteriores têm nomes ocultos terminados em .old. Confira a soma de verificação antes de usar a figura e o registro da pasta.</td></tr>
 <tr><td>Download antigo não é oferecido</td><td>As configurações podem ter mudado, ou o arquivo foi removido. Crie a figura novamente e leia possíveis avisos de gravação.</td></tr>
 <tr><td>Projeto não abre</td><td>Leia a mensagem. Campos desconhecidos podem ser ignorados, mas formatos futuros não têm compatibilidade garantida. Use a versão que produziu o projeto quando necessário.</td></tr>
@@ -480,9 +485,9 @@ P.append(sec("s30", "Glossário e citação do Mapará", """
 <tr><td>Registro da figura</td><td>Texto que documenta os dados e as escolhas de uma exportação.</td></tr></table>
 <h2>Como citar</h2>
 <p>Cite a versão efetivamente utilizada. Copie a referência exibida na aba Export ou no registro da figura. Para a versão de referência deste manual:</p>
-<div class="callout">Moreira, C. R. (2026). <i>Mapará: mapas rápidos de distribuição de peixes</i>. Versão @VERSION@. Programa de computador.</div>
-<p>Repositório: <a href="https://github.com/Cristiano-Moreira/mapara">github.com/Cristiano-Moreira/mapara</a>. Se a versão usada tiver DOI, inclua o identificador correspondente. Cite também as bases que contribuíram para o mapa.</p>
-<p class="note">Este manual (revisão @REV@) descreve o Mapará @VERSION@ (funcionamento e capturas de tela). Autor: Cristiano Rangel Moreira. Revisão: @MONTH_PT@.</p>
+<div class="callout">Moreira, C. R. (2026). <i>Mapará: mapas rápidos de distribuição de peixes</i>. Versão @VERSION@. Programa de computador. <a href="https://doi.org/10.5281/zenodo.24134574">https://doi.org/10.5281/zenodo.24134574</a></div>
+<p>Repositório: <a href="https://github.com/Cristiano-Moreira/mapara">github.com/Cristiano-Moreira/mapara</a>. Inclua o DOI da versão utilizada. Cite também as bases que contribuíram para o mapa.</p>
+<p class="note">Este manual (revisão @REV@) descreve o Mapará @VERSION@ (funcionamento e capturas de tela). Autor: Cristiano Rangel Moreira. Desenvolvido na Universidade Federal do Rio de Janeiro (UFRJ). Revisão: @MONTH_PT@.</p>
 """))
 # ------------------------------------------------------------------ p31
 P.append(sec("s31", "Referências e documentação", """
@@ -504,7 +509,7 @@ P.append(sec("s31", "Referências e documentação", """
 
 # ------------------------------------------------------------------ agradecimentos
 P.append(sec("s32", "Agradecimentos", """
-<p>O Mapará deve muito a quem se dispôs a testá-lo quando ainda estava em construção. Agradeço a Sara Mortara, Gilberto N. Salvador, Fábio Hepp, Igor Souto-Santos, Gilson Iack Ximenes, Sofia Maia, Bárbara Calegari, Daniela Marín Zúñiga, Fernando Cesar Paiva Dagosta e Lucas Medeiros, que testaram versões anteriores, fizeram sugestões importantes, apontaram falhas e dificuldades e ajudaram a melhorar as versões seguintes. As observações de cada um também tornaram este manual mais claro.</p>
+<p>O Mapará deve muito a quem se dispôs a testá-lo quando ainda estava em construção. Agradeço a Sara Mortara, Gilberto N. Salvador, Fábio Hepp, Igor Souto-Santos, Gilson Iack Ximenes, Sofia Maia, Bárbara Calegari, Daniela Marín Zúñiga, Fernando Cesar Paiva Dagosta, Lucas Medeiros e José Pombal Jr., que testaram versões anteriores, fizeram sugestões importantes, apontaram falhas e dificuldades e ajudaram a melhorar as versões seguintes. As observações de cada um também tornaram este manual mais claro.</p>
 """))
 
 # ------------------------------------------------------------------ assemble

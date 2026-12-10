@@ -18,7 +18,7 @@ import streamlit as st
 from mapara import engine as rm
 from mapara.points import taxon_words
 
-from .config import APP_DIR, MARKER_NAMES, PALETTES, UPLOAD_DIR
+from .config import APP_DIR, MARKER_NAMES, PALETTES, RULE1_COLOUR, UPLOAD_DIR
 from .texts import T
 
 
@@ -35,6 +35,8 @@ class Model:
     genera_shown: list = field(default_factory=list)
     taxa: list = field(default_factory=list)
     sp_meta: dict = field(default_factory=dict)
+    taxa_all: list = field(default_factory=list)  # all taxa, before filters
+    sp_meta_all: dict = field(default_factory=dict)
     status: dict = None
     notices: list = field(default_factory=list)   # shown under the map
     earlier: list = field(default_factory=list)   # files added before
@@ -43,10 +45,21 @@ class Model:
 
 # ---------------------------------------------------------------- files
 def saved_uploads(files):
+    """The uploaded files, saved in the uploads folder. Read from the session
+    state before the uploader is drawn, the list can hold Streamlit's
+    DeletedFile placeholders (a file whose upload is no longer stored, for
+    example after the browser tab was reloaded or a file was removed while
+    the page redrew). They have no name or content and are skipped (1.0.0rc11)."""
     paths = []
     for f in files or []:
-        p = UPLOAD_DIR / f.name
-        data = f.getvalue()
+        name = getattr(f, "name", None)
+        if not name or not hasattr(f, "getvalue"):
+            continue
+        p = UPLOAD_DIR / Path(name).name
+        try:
+            data = f.getvalue()
+        except Exception:  # noqa: BLE001 - upload no longer readable
+            continue
         # write only when new or changed, never on every redraw
         if not p.exists() or p.stat().st_size != len(data) or p.read_bytes() != data:
             p.write_bytes(data)
@@ -153,9 +166,8 @@ def build_records(tables):
             try:
                 if r.get("_problem"):
                     raise ValueError(r["_problem"])
-                if kind == "kml":
+                if kind == "kml":            # already checked as numbers
                     lon, lat = float(r["_lon"]), float(r["_lat"])
-                    rm.parse_coord(str(lon), "x"), rm.parse_coord(str(lat), "y")
                 else:
                     if not (m["lon"] and m["lat"]):
                         raise ValueError("no longitude/latitude columns chosen")
@@ -252,21 +264,29 @@ def points_table(recs):
     return df
 
 
-def filtered(df):
-    """Adds the 'Taxon' of each point (file, genus or species) and applies the
-    'Show only' choices."""
+def with_taxon(df):
+    """A copy of the table with the 'Taxon' of each point (file, genus or
+    species), before any 'Show only' choice."""
     s = st.session_state
+    d = df.copy()
     if not len(df):
-        d = df.copy()
         d["Taxon"] = []
         return d
-    d = df.copy()
     if s.group_mode == "genus":
         d["Taxon"] = d["Genus"].where(d["Genus"] != "", T["no_genus"])
     elif s.group_mode == "species":
         d["Taxon"] = d["Species"].where(d["Species"] != "", T["no_species"])
     else:
         d["Taxon"] = d["FileLabel"]
+    return d
+
+
+def filtered(df):
+    """Adds the 'Taxon' of each point and applies the 'Show only' choices."""
+    s = st.session_state
+    d = with_taxon(df)
+    if not len(d):
+        return d
     if s.get("show_genera"):
         d = d[d["Genus"].isin(s.show_genera)]
     if s.get("show_species"):
@@ -285,12 +305,20 @@ def taxa_in(d):
         [n for n in names if n in unnamed]
 
 
+def position(name, model):
+    """The taxon's place among all taxa of the open files. Default colours and
+    symbols follow it, so 'Show only' and unticked points never change the
+    look of the others (1.0.0rc11)."""
+    names = model.taxa_all or model.taxa
+    return names.index(name) if name in names else 0
+
+
 def look(name, model):
     """(colour, symbol, size) of a taxon: the choices you made for this name,
-    otherwise defaults by its position on the current map - the 1st taxon is
-    a red circle, the 2nd a blue square, and so on."""
+    otherwise defaults by its position among all taxa of the open files: the
+    1st taxon is a red circle, the 2nd a light blue square, and so on."""
     s = st.session_state
-    i = model.taxa.index(name) if name in model.taxa else 0
+    i = position(name, model)
     pal = PALETTES.get(s.get("point_palette", "colour"), PALETTES["colour"])
     color = s.get(f"color::{name}") or pal[i % len(pal)]
     marker = s.get(f"marker::{name}") or MARKER_NAMES.get(
@@ -300,8 +328,10 @@ def look(name, model):
 
 def tl_marker(name, model):
     """Symbol in 'colour by genus, symbol by species' mode."""
-    genus = model.sp_meta.get(name, ("", ""))[0]
-    same = [t for t in model.taxa if model.sp_meta.get(t, ("", ""))[0] == genus]
+    meta = model.sp_meta_all or model.sp_meta
+    genus = meta.get(name, ("", ""))[0]
+    same = [t for t in (model.taxa_all or model.taxa)
+            if meta.get(t, ("", ""))[0] == genus]
     j = same.index(name) if name in same else 0
     return st.session_state.get(f"tlmarker::{name}") or MARKER_NAMES.get(
         rm.DEFAULT_MARKERS[j % 8], "circle")
@@ -310,10 +340,34 @@ def tl_marker(name, model):
 def genus_colour(genus, model):
     if not genus:
         return "#777777"
-    i = model.genera_shown.index(genus) if genus in model.genera_shown else 0
+    genera = model.genera_all or model.genera_shown
+    i = genera.index(genus) if genus in genera else 0
     pal = PALETTES.get(st.session_state.get("point_palette", "colour"),
                        PALETTES["colour"])
     return st.session_state.get(f"gcolor::{genus}") or pal[i % len(pal)]
+
+
+def keep_rule1_look(model):
+    """A project saved before 1.0.0rc11 opens with the colours and symbols it
+    had: once its points are read, the defaults of each taxon are worked out
+    by the old rule (old palette, position among the taxa left after the
+    filters) and kept as if chosen. Choices already in the project stay."""
+    s = st.session_state
+    if not s.get("rule1_look") or not len(model.points_df):
+        return
+    del s["rule1_look"]
+    name = s.get("point_palette", "colour")
+    pal = RULE1_COLOUR if name == "colour" else PALETTES.get(name, RULE1_COLOUR)
+    for i, t in enumerate(model.taxa):
+        s.setdefault(f"color::{t}", pal[i % len(pal)])
+        s.setdefault(f"marker::{t}", MARKER_NAMES.get(
+            rm.DEFAULT_MARKERS[(i + i // 8) % 8], "circle"))
+        genus = model.sp_meta.get(t, ("", ""))[0]
+        same = [u for u in model.taxa if model.sp_meta.get(u, ("", ""))[0] == genus]
+        s.setdefault(f"tlmarker::{t}", MARKER_NAMES.get(
+            rm.DEFAULT_MARKERS[same.index(t) % 8], "circle"))
+    for i, g in enumerate(model.genera_shown):
+        s.setdefault(f"gcolor::{g}", pal[i % len(pal)])
 
 
 def default_label(name, model):
@@ -504,9 +558,15 @@ def derive(model):
 
 
 def derive_view(model):
+    full = with_taxon(model.points_df)
+    model.taxa_all = taxa_in(full)
+    model.sp_meta_all = {}
+    for r in full.itertuples() if len(full) else []:
+        model.sp_meta_all.setdefault(r.Taxon, (r.Genus, r.Epithet))
     v = model.view_df = filtered(model.points_df)
     model.taxa = taxa_in(v)
     model.genera_shown = sorted({g for g in v["Genus"] if g}) if len(v) else []
     model.sp_meta = {}
     for r in v.itertuples() if len(v) else []:
         model.sp_meta.setdefault(r.Taxon, (r.Genus, r.Epithet))
+    keep_rule1_look(model)

@@ -24,7 +24,7 @@ P.append(sec("s27", "Sources, versions and credits", """
 <p>Use the record of each export to identify the sources actually used. The table below describes the datasets of the reference version, but it does not replace checking the recorded versions or the terms of use of each dataset.</p>
 <table class="t3"><colgroup><col style="width:22%"><col style="width:33%"><col></colgroup>
 <tr><th>Layer</th><th>Source</th><th>Reference and credit</th></tr>
-<tr><td>Land relief</td><td>Copernicus DEM GLO-90</td><td>ESA (2021). Keep the attribution indicated for DLR, Airbus and Copernicus/ESA.</td></tr>
+<tr><td>Land relief</td><td>Copernicus DEM GLO-90</td><td>ESA (2021). Required notice: “produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved”.</td></tr>
 <tr><td>Relief and bathymetry</td><td>ETOPO 2022, 15 arc seconds</td><td>NOAA/NCEI. Cite the dataset.</td></tr>
 <tr><td>Custom elevation data</td><td>Selected file</td><td>Cite the original source and comply with its terms of use.</td></tr>
 <tr><td>Rivers and basins</td><td>HydroRIVERS v1.0 and HydroBASINS v1c</td><td>Lehner &amp; Grill (2013), HydroSHEDS documentation and terms.</td></tr>
@@ -65,7 +65,7 @@ P.append(sec("s29", "Common problems", """
 <tr><td>Missing points</td><td>Check import notices, Include, Grouping filters and Area limits. Compare the categories in the figure record.</td></tr>
 <tr><td>Point at sea or far away</td><td>Check longitude/latitude, signs, columns and reference system. Then check the original source and the positional accuracy of the background dataset.</td></tr>
 <tr><td>Map does not change</td><td>Check Live preview. If it is off, use Redraw now.</td></tr>
-<tr><td>Previous version after an update</td><td>If after an update the program still shows the previous version, another copy of Mapará is open. The launcher tells you when the program's address is already in use. Close the other copy and open Mapará again. If you cannot find it, restart the computer.</td></tr>
+<tr><td>Previous version after an update</td><td>If after an update the program still shows the previous version, another copy of Mapará is open. The launcher tells you when the program's address is already in use and offers to show in the browser what is open there. If it is an older version, close that copy and open Mapará again. If you cannot find it, restart the computer.</td></tr>
 <tr><td>Warning that the exports folder was not restored</td><td>Usually one of the files was in use, for example open in another program. The warning lists what is left in the folder. The earlier copies have hidden names ending in .old. Check the checksum before using the figure and the record in the folder.</td></tr>
 <tr><td>Old download is not offered</td><td>The settings may have changed, or the file was removed. Create the figure again and read any writing notices.</td></tr>
 <tr><td>Project does not open</td><td>Read the message. Unknown fields can be ignored, but future formats have no guaranteed compatibility. Use the version that produced the project when needed.</td></tr>
@@ -90,9 +90,9 @@ P.append(sec("s30", "Glossary and how to cite Mapará", """
 <tr><td>Figure record</td><td>Text that documents the data and choices of an export.</td></tr></table>
 <h2>How to cite</h2>
 <p>Cite the version actually used. Copy the reference shown in the Export tab or in the figure record. For the reference version of this manual:</p>
-<div class="callout">Moreira, C. R. (2026). <i>Mapará: mapas rápidos de distribuição de peixes</i>. Version @VERSION@. Computer software.</div>
-<p>Repository: <a href="https://github.com/Cristiano-Moreira/mapara">github.com/Cristiano-Moreira/mapara</a>. If the version you used has a DOI, include the corresponding identifier. Also cite the datasets that contributed to the map.</p>
-<p class="note">This manual (revision @REV@) describes Mapará @VERSION@ (behaviour and screenshots). Author: Cristiano Rangel Moreira. Revision: @MONTH_EN@.</p>
+<div class="callout">Moreira, C. R. (2026). <i>Mapará: mapas rápidos de distribuição de peixes</i>. Version @VERSION@. Computer software. <a href="https://doi.org/10.5281/zenodo.24134574">https://doi.org/10.5281/zenodo.24134574</a></div>
+<p>Repository: <a href="https://github.com/Cristiano-Moreira/mapara">github.com/Cristiano-Moreira/mapara</a>. Include the DOI of the version used. Also cite the datasets that contributed to the map.</p>
+<p class="note">This manual (revision @REV@) describes Mapará @VERSION@ (behaviour and screenshots). Author: Cristiano Rangel Moreira. Developed at the Universidade Federal do Rio de Janeiro (UFRJ). Revision: @MONTH_EN@.</p>
 """))
 P.append(sec("s31", "References and documentation", """
 <p>The references below support the identification of the data and the interpretation of the features. Check your figure's record to select those that apply to your work.</p>
@@ -110,5 +110,5 @@ P.append(sec("s31", "References and documentation", """
 <p>To keep your work reproducible, archive together the .mapara project, the final figure, its record (for example map_png_record.txt), the Mapará version and your own elevation files. Document any edit made afterwards in another program.</p>
 """))
 P.append(sec("s32", "Acknowledgements", """
-<p>Mapará owes a great deal to the people who were willing to test it while it was still being built. I thank Sara Mortara, Gilberto N. Salvador, Fábio Hepp, Igor Souto-Santos, Gilson Iack Ximenes, Sofia Maia, Bárbara Calegari, Daniela Marín Zúñiga, Fernando Cesar Paiva Dagosta and Lucas Medeiros, who tested earlier versions, made important suggestions, pointed out faults and difficulties and helped improve the later versions. Each one's comments also made this manual clearer.</p>
+<p>Mapará owes a great deal to the people who were willing to test it while it was still being built. I thank Sara Mortara, Gilberto N. Salvador, Fábio Hepp, Igor Souto-Santos, Gilson Iack Ximenes, Sofia Maia, Bárbara Calegari, Daniela Marín Zúñiga, Fernando Cesar Paiva Dagosta, Lucas Medeiros and José Pombal Jr., who tested earlier versions, made important suggestions, pointed out faults and difficulties and helped improve the later versions. Each one's comments also made this manual clearer.</p>
 """))

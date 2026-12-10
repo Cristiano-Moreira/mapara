@@ -5,9 +5,9 @@ months here when the manual is revised. The sources use the placeholders
 import re
 from pathlib import Path
 
-REVISION = 22
-MONTH_PT = "outubro de 2026"
-MONTH_EN = "October 2026"
+REVISION = 25
+MONTH_PT = "dezembro de 2026"
+MONTH_EN = "December 2026"
 
 _META = Path(__file__).resolve().parents[3] / "mapara" / "meta.py"
 VERSION = re.search(r'VERSION = "([^"]+)"', _META.read_text(encoding="utf-8")).group(1)

@@ -1,3 +1,8 @@
+# No usage statistics go to Streamlit, however Mapará is started (the
+# launchers also say so on the command line).
+[browser]
+gatherUsageStats = false
+
 # Mapará colours (the blue of the logo on a dark navy background).
 [theme]
 base = "dark"

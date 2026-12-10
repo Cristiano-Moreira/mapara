@@ -2,7 +2,9 @@
 
 # MAPARÁ: mapas rápidos de distribuição de peixes
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
+Developed at the Universidade Federal do Rio de Janeiro (UFRJ).
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24134574.svg)](https://doi.org/10.5281/zenodo.24134574)
 [![Version](https://img.shields.io/github/v/release/Cristiano-Moreira/mapara)](https://github.com/Cristiano-Moreira/mapara/releases)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Tests](https://github.com/Cristiano-Moreira/mapara/actions/workflows/tests.yml/badge.svg)](https://github.com/Cristiano-Moreira/mapara/actions/workflows/tests.yml)
@@ -51,7 +53,7 @@ You can also say how you use Mapará in this short [**feedback form**](https://d
 
 If you use Mapará in a publication, please cite it:
 
-> Moreira, C. R. (2026) Mapará: mapas rápidos de distribuição de peixes. Version 1.0.0rc10. Computer software. https://doi.org/10.5281/zenodo.XXXXXXX
+> Moreira, C. R. (2026) Mapará: mapas rápidos de distribuição de peixes. Version 1.0.0. Computer software. https://doi.org/10.5281/zenodo.24134574
 
 The **Cite this repository** button on this page gives the citation in other formats. Please also credit the data layers shown in your map (below).
 
@@ -59,7 +61,7 @@ The **Cite this repository** button on this page gives the citation in other for
 
 | Layer | Source |
 |---|---|
-| Relief | Copernicus DEM GLO-90 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA), ETOPO 2022 (NOAA National Centers for Environmental Information) |
+| Relief | Copernicus DEM GLO-90 ("produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"), ETOPO 2022 (NOAA National Centers for Environmental Information) |
 | Rivers, basins, lakes | HydroSHEDS: HydroRIVERS, HydroBASINS, HydroLAKES (Lehner & Grill 2013, Messager et al. 2016). Free for scientific, educational and commercial use with attribution |
 | Open water (optional) | JRC Global Surface Water (Pekel et al. 2016, *Nature* 540: 418–422). Maps must credit "Source: EC JRC/Google" |
 | Borders, coastline, large lakes, river names | Natural Earth (public domain) |
@@ -67,9 +69,13 @@ The **Cite this repository** button on this page gives the citation in other for
 
 Mapará reminds you of the required credits in its Export tab.
 
+## How it was made
+
+Mapará was written with the help of an AI assistant (Claude, by Anthropic). The conception, specifications, testing and every decision are the author's. Each change was checked by automated tests and by external review.
+
 ## Acknowledgements
 
-Mapará owes much to those who tested it while it was still being built. Thanks to Sara Mortara, Gilberto N. Salvador, Fábio Hepp, Igor Souto-Santos, Gilson Iack Ximenes, Sofia Maia, Bárbara Calegari, Daniela Marín Zúñiga, Fernando Cesar Paiva Dagosta and Lucas Medeiros, who tested earlier versions, made important suggestions, pointed out problems and difficulties, and helped improve the versions that followed.
+Mapará owes much to those who tested it while it was still being built. Thanks to Sara Mortara, Gilberto N. Salvador, Fábio Hepp, Igor Souto-Santos, Gilson Iack Ximenes, Sofia Maia, Bárbara Calegari, Daniela Marín Zúñiga, Fernando Cesar Paiva Dagosta, Lucas Medeiros and José Pombal Jr., who tested earlier versions, made important suggestions, pointed out problems and difficulties, and helped improve the versions that followed.
 
 ## For developers
 
@@ -77,4 +83,4 @@ See [`DEVELOPER.md`](DEVELOPER.md) for the code layout, how to run the automatic
 
 ## Licence
 
-[MIT](LICENSE) © 2026 Cristiano Rangel Moreira.
+[MIT](LICENSE) © 2026 Cristiano Rangel Moreira. Developed at the Universidade Federal do Rio de Janeiro (UFRJ).

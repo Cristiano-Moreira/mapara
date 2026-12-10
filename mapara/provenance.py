@@ -66,8 +66,22 @@ def credits(srcs):
     return list(dict.fromkeys(need))
 
 
-def methods_text(srcs):
-    """A paragraph for the Methods section, naming only the data actually used."""
+def projection_text(extent):
+    """How the map was projected (1.0.0rc11, approved text): the figure's
+    aspect is 1/cos of the mean latitude, an equirectangular projection with
+    the standard parallel there."""
+    if not extent or len(extent) != 4:
+        return ""
+    mid = (extent[2] + extent[3]) / 2
+    side = "" if round(abs(mid), 1) == 0 else (" S" if mid < 0 else " N")
+    lat = f"{abs(mid):.1f}°{side}"
+    return ("Coordinates are in WGS 84 and were drawn in an equirectangular "
+            f"projection with the standard parallel at the mean latitude of the map ({lat}).")
+
+
+def methods_text(srcs, extent=None):
+    """A paragraph for the Methods section, naming only the data actually used,
+    and how the map was projected when its extent is known."""
     ds = {s["dataset"]: s for s in srcs}
     parts = []
     relief = []
@@ -102,8 +116,10 @@ def methods_text(srcs):
     # commas only (style): "A, B, and C" for the main list
     body = (", ".join(parts[:-1]) + ", and " + parts[-1]) if len(parts) > 2 \
         else _and(parts)
+    proj = projection_text(extent)
     return (f"Distribution maps were prepared with Mapará version {VERSION} "
-            f"(Moreira, 2026)" + (f", using {body}" if body else "") + ".")
+            f"(Moreira, 2026)" + (f", using {body}" if body else "") + "."
+            + (f" {proj}" if proj else ""))
 
 
 _NE_WORDS = {"Coastline": "the coastline", "Country borders": "country borders",

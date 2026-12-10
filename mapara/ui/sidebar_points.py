@@ -8,10 +8,10 @@ from mapara import engine as rm
 from . import logo
 from .config import BUILTIN_NOTES, PALETTES, UPLOAD_DIR
 from .data import (ROLES, build_records, file_id, genus_colour, load_table, look,
-                   saved_uploads, sync_label, tl_marker)
+                   position, saved_uploads, sync_label, tl_marker)
 from .state import (BUILTIN_PREFIX, delete_style, keep_valid, load_style,
                     reset_style, style_options)
-from .project import current_settings, open_project, project_bytes
+from .project import current_settings, dem_state, open_project, project_bytes
 from .texts import T, UPLOAD_HELP
 from .widgets import cpick, npick, spick, taxon_colour
 
@@ -33,10 +33,11 @@ def project_row(model):
         # the settings are taken now (the controls' values are only available
         # while the page is drawn); the file is zipped when the button is clicked
         snap = current_settings()
+        dem = dem_state()
         # a fixed identity (not tied to the file name) and no page redraw on
         # click: one click downloads
         st.download_button(T["proj_download"],
-                           lambda m=model, snap=snap: project_bytes(m, snap),
+                           lambda m=model, snap=snap, dem=dem: project_bytes(m, snap, dem),
                            file_name=f"{fname}.mapara", mime="application/zip",
                            width="stretch", disabled=not model.paths,
                            key="proj_download", on_click="ignore")
@@ -113,6 +114,10 @@ def gather_files(model):
         except Exception as exc:  # noqa: BLE001
             model.notices.append(T["could_not_read"].format(f=p.name, err=exc))
     for p, (cols, rows, kind) in tables.items():
+        twice = sorted({c for c in cols if c and cols.count(c) > 1})
+        if twice:          # csv keeps only the last one: say so (1.0.0rc11)
+            model.notices.append(T["repeated_columns"].format(
+                f=p.name, cols=", ".join(f"'{c}'" for c in twice)))
         guess = rm.guess_columns(cols, rows, kind)
         fid = file_id(p.name, cols)
         opts = ["—"] + cols
@@ -260,7 +265,7 @@ def taxa_section(model):
                 spick(c2, T["symbol"], f"tlmarker::{g}", tl_marker(g, model), "collapsed")
             else:
                 c1, c2, c3 = st.columns([0.9, 3, 2], vertical_alignment="center")
-                taxon_colour(c1, model.taxa.index(g), f"color::{g}", colour,
+                taxon_colour(c1, position(g, model), f"color::{g}", colour,
                              PALETTES[s.point_palette])
                 spick(c2, T["symbol"], f"marker::{g}", marker, "collapsed")
             npick(c3, T["size"], f"size::{g}", size, "collapsed")

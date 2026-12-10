@@ -401,6 +401,62 @@ def straight_lines_over_water(lines, area, grid, keep_upland=FLAT_WATER_KEEP_UPL
     return found
 
 
+def clip_rivers_to_land(lines, area, land):
+    """The river reaches cut where the map shows sea (1.0.0, lower Xingu and
+    Amazon mouth). HydroRIVERS has its own coastline, which agrees neither with
+    Natural Earth nor with the 0 m of the relief; where they differ (wide
+    estuaries above all) the lines used to cross the painted sea. land is
+    (bool array, (west, east, south, north)) or None (nothing is cut). Each
+    reach is followed in steps of half a mask pixel and kept only along its
+    runs over land; a reach split by sea becomes several pieces, each with the
+    reach's drainage area. The river data themselves are not changed."""
+    if land is None or not len(lines):
+        return lines, area
+    mask, (w, e, s, n) = land
+    if mask.all():
+        return lines, area
+    h, wd = mask.shape
+    px, py = (e - w) / wd, (n - s) / h
+    step = 0.5 * min(px, py)
+    pts, ids, orig = [], [], []
+    for i, ln in enumerate(lines):
+        ln = np.asarray(ln, dtype="float64")
+        if len(ln) < 2:
+            continue
+        seg = np.hypot(*np.diff(ln, axis=0).T)
+        k = np.maximum(1, np.ceil(seg / step).astype(int))
+        if k.max() > 1:             # densify long segments (crossing an estuary)
+            t = np.concatenate([np.arange(m) / m for m in k])
+            j = np.repeat(np.arange(len(seg)), k)
+            ln = np.vstack([ln[j] + (ln[j + 1] - ln[j]) * t[:, None], ln[-1:]])
+            o = np.r_[t == 0, True]
+        else:
+            o = np.ones(len(ln), bool)
+        pts.append(ln)
+        ids.append(np.full(len(ln), i))
+        orig.append(o)
+    if not pts:
+        return lines, area
+    p = np.vstack(pts)
+    ids = np.concatenate(ids)
+    orig = np.concatenate(orig)
+    r = np.clip(((n - p[:, 1]) / py).astype(int), 0, h - 1)
+    c = np.clip(((p[:, 0] - w) / px).astype(int), 0, wd - 1)
+    on = mask[r, c]
+    if on.all():
+        return lines, area
+    # runs of consecutive points of the same reach on the same side
+    brk = np.flatnonzero((ids[1:] != ids[:-1]) | (on[1:] != on[:-1])) + 1
+    out, out_a = [], []
+    for a_, b_ in zip(np.r_[0, brk], np.r_[brk, len(p)]):
+        if on[a_] and b_ - a_ >= 2:
+            keep = orig[a_:b_].copy()           # the reach's own vertices,
+            keep[0] = keep[-1] = True           # plus where it meets the sea
+            out.append(p[a_:b_][keep])
+            out_a.append(area[ids[a_]])
+    return out, np.asarray(out_a, dtype=np.asarray(area).dtype)
+
+
 def draw_rivers(ax, lines, area, min_upland, width_range, color, alpha):
     from matplotlib.collections import LineCollection
     if len(lines) == 0:

@@ -117,11 +117,18 @@ def colorize(z, preset, gamma=1.0, lohi=None):
     return rgb, land
 
 
-def _relief_values(grid, preset, sea=None):
-    """The elevations the relief colours, with NaN where it shows sea."""
-    z = grid.data
-    if "bathy" not in PRESETS[preset] and \
-            getattr(grid, "source", "") in ("etopo", "merged"):
+def _relief_values(grid, preset, sea=None, rows=slice(None), cols=slice(None)):
+    """The elevations the relief colours, with NaN where it shows sea. rows
+    and cols: a part of the grid (the relief is drawn in blocks of rows, so
+    the whole grid is never copied)."""
+    z = grid.data[rows, cols]
+    sea = sea[rows, cols] if sea is not None else None
+    src = getattr(grid, "source", "")
+    if "bathy" not in PRESETS[preset] and src == "copernicus":
+        # Copernicus has no sea floor: with a sea from coastlines (1.0.0) that
+        # is the sea, anything else is drawn as before
+        z = np.where(sea, np.nan, z) if sea is not None else z
+    elif "bathy" not in PRESETS[preset] and src in ("etopo", "merged"):
         # Land palettes show the sea flat. Sea is decided by real coastlines
         # when available (so land below sea level stays land), otherwise by
         # elevation. Both the ETOPO and the merged Copernicus+ETOPO relief
@@ -153,17 +160,22 @@ def _shaded_relief(grid, preset, exaggeration, gamma=1.0, sea=None, rows=512):
     rows (with one overlapping row each side, so the shading is exact at the
     block edges) and in single precision: the peak memory stays a small
     multiple of the image itself, whatever its size."""
-    z = _relief_values(grid, preset, sea)
-    lohi = colour_range(z, preset) if PRESETS[preset]["mode"] == "relative" else None
+    lohi = None
+    if PRESETS[preset]["mode"] == "relative":
+        # the same regular sample colour_range takes, without a full copy
+        step = max(1, int(np.sqrt(grid.data.size / 4e6)))
+        lohi = colour_range(_relief_values(grid, preset, sea, slice(None, None, step),
+                                           slice(None, None, step)), preset)
     strength = np.float32(PRESETS[preset]["shade_strength"])
     lats = grid.north - (np.arange(grid.nrows) + 0.5) * grid.res
-    out = np.empty(z.shape + (3,), dtype="uint8")
-    n = z.shape[0]
+    out = np.empty(grid.data.shape + (3,), dtype="uint8")
+    n = grid.data.shape[0]
     for r0 in range(0, n, rows):
         r1 = min(n, r0 + rows)
         a, b = max(0, r0 - 1), min(n, r1 + 1)
-        shade, flat = _hillshade(z[a:b], lats[a:b], grid.res, exaggeration=exaggeration)
-        rgb, land = colorize(z[a:b], preset, gamma, lohi)
+        zb = _relief_values(grid, preset, sea, slice(a, b))
+        shade, flat = _hillshade(zb, lats[a:b], grid.res, exaggeration=exaggeration)
+        rgb, land = colorize(zb, preset, gamma, lohi)
         factor = np.float32(1.0) + strength * (shade / np.float32(flat) - np.float32(1.0))
         if "bathy" not in PRESETS[preset]:
             factor = np.where(land, factor, np.float32(1.0))  # flat sea

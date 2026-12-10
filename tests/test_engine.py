@@ -383,4 +383,6 @@ def test_plain_map_is_fast(tmp_path):
     run_cli(*args)
     t = time.time()
     run_cli(*args)
-    assert time.time() - t < 3
+    # generous since 1.0.0rc11 (audit): a slow shared test machine, mostly on
+    # Windows, must not fail it. The slow drawing it guards against took far longer.
+    assert time.time() - t < 8

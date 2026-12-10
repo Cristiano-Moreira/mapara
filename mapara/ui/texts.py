@@ -86,7 +86,7 @@ T = dict(
     style_save_btn="Save style", style_reset="Reset", style_reset_help=(
         "Reset appearance to the defaults (files, names and map area are kept)"),
     style_delete="Delete", style_delete_help="Delete the selected style",
-    files="Files", upload="KML, KMZ or CSV files (one per taxon)",
+    files="Files", upload="KML, KMZ or CSV files",
     reuse="…or reuse files added before",
     reuse_help="Files you added earlier are kept, so you can reuse them.",
     file_options="File options",
@@ -110,6 +110,9 @@ T = dict(
     rows_skipped=("{n} row(s) of {f} not used because a coordinate could not be "
                   "read safely - {ex}. Correct them in the file (or choose the right "
                   "columns in 'Columns · {f}') and open it again."),
+    repeated_columns=("{f}: more than one column is called {cols}. Only the last "
+                      "of them is read. Give each column its own name in the file "
+                      "and open it again."),
     read_as="{f}: {g} genera, {s} species - e.g. {ex}",
     read_genus_only=("{f}: {g} genera but NO species names were read. If the file "
                      "has a species column, choose it in 'Columns · {f}'."),

@@ -91,20 +91,49 @@ def read_kml(path, group_by="file"):
         for el in pm.iter():
             if local(el.tag) == "Point":
                 for c in el.iter():
-                    if local(c.tag) == "coordinates" and c.text:
-                        text = re.sub(r",\s+", ",", c.text.strip())
-                        lon, lat = map(float, text.split()[0].split(",")[:2])
+                    if local(c.tag) == "coordinates":     # empty too (rc12)
+                        try:
+                            lon, lat = _kml_point(c.text or "")
+                        except ValueError as exc:
+                            print(f"WARNING: {Path(path).name} placemark "
+                                  f"'{name}' skipped: {exc}")
+                            continue
                         pts.append((lon, lat, name,
                                     is_type_locality(name, folders), group))
     return pts
 
 
+def _kml_point(text):
+    """(lon, lat) of a KML <coordinates> text ("lon,lat[,alt] ..."; the first
+    position). A ValueError, with a reason, when it cannot be read or is
+    outside -180..180 / -90..90 (1.0.0rc11: one bad placemark no longer stops
+    the whole file)."""
+    words = re.sub(r",\s+", ",", text.strip()).split()
+    if not words:                       # only spaces, tabs or line breaks (rc12)
+        raise ValueError("empty coordinates")
+    first = words[0]
+    parts = first.split(",")
+    try:
+        lon, lat = float(parts[0]), float(parts[1])
+    except (ValueError, IndexError):
+        raise ValueError(f"cannot read the coordinates '{first}'") from None
+    if not (math.isfinite(lon) and math.isfinite(lat)
+            and abs(lon) <= 180 and abs(lat) <= 90):
+        raise ValueError(f"the coordinates '{first}' are outside -180..180, -90..90")
+    return lon, lat
+
+
 _MINUS = dict.fromkeys(map(ord, "\u2212\u2013\u2014\u2012\ufe63\uff0d"), "-")
+# A number never continues into another digit or a dot, so the pattern can
+# never split "40" into 4 minutes and 0 seconds to make a text fit (1.0.0rc11,
+# found by the November 2026 audit). Minutes may be marked with ' ′ ’ ´ ‘ or m,
+# seconds with " ″ ” '' ′′ ’’ ´´ ‘‘ or s.
+_NUM = r"\d+(?:\.\d+)?(?![\d.])"
 _COORD = re.compile(
     r"^\s*(?P<h1>[NSEWLO])?\s*(?P<sign>[+-])?\s*"
-    r"(?P<d>\d+(?:\.\d+)?)\s*(?:[°º˚d]\s*)?"
-    r"(?:(?P<m>\d+(?:\.\d+)?)\s*(?:['′’m]\s*)?)?"
-    r"(?:(?P<s>\d+(?:\.\d+)?)\s*(?:\"|″|”|''|′′|s(?=\s*[NSEWLO]))?\s*)?"
+    r"(?P<d>" + _NUM + r")\s*(?:[°º˚d]\s*)?"
+    r"(?:(?P<m>" + _NUM + r")\s*(?:['′’´‘m]\s*)?)?"
+    r"(?:(?P<s>" + _NUM + r")\s*(?:\"|″|”|''|′′|’’|´´|‘‘|s(?=\s*[NSEWLO]))?\s*)?"
     r"(?P<h2>[NSEWLO])?\s*$", re.IGNORECASE)
 
 
@@ -112,9 +141,10 @@ def parse_coord(text, axis):
     """Decimal degrees or degrees/minutes/seconds -> signed decimal degrees.
 
     Accepts e.g. -47.58, -47,58, 47°34'48"W, 47 34 48 W, 47°34.8'W, 7°26'S,
-    with the Unicode minus sign too. S, W and O (oeste) give negative values.
+    3°40’36’’S, with the Unicode minus sign too. S, W and O (oeste) give negative values.
     Refuses, with a reason, anything that could put a point in the wrong place:
-    unreadable or extra numbers, minutes or seconds of 60 or more, a
+    unreadable or extra numbers, a number that would have to be split in two
+    to fit, seconds without minutes, minutes or seconds of 60 or more, a
     hemisphere of the other axis (e.g. W in a latitude), a sign that
     contradicts the hemisphere, and values outside +-90 / +-180."""
     raw = str(text)
@@ -124,8 +154,10 @@ def parse_coord(text, axis):
     m = _COORD.match(t)
     if not m:
         raise ValueError(f"cannot read '{raw}'")
-    if m.group("h2") == "s" and re.search(r"\d\s*m", t):
-        # "22d45m30s": the final s could be seconds or South - never guess
+    if (m.group("h2") == "s" and re.search(r"\d\s*[mM]", t)) or \
+            (m.group("h2") == "S" and re.search(r"\d\s*M", t)):
+        # "22d45m30s", "22D45M30s", "22D45M30S": the final s could be seconds or
+        # South - never guess (any case since 1.0.0rc12, from the rc11 review)
         raise ValueError(f"unclear hemisphere in '{raw}': add N or S (or a minus "
                          f"sign) after the seconds")
     h1, h2 = (m.group("h1") or "").upper(), (m.group("h2") or "").upper()
@@ -139,6 +171,8 @@ def parse_coord(text, axis):
     d, mi, se = m.group("d"), m.group("m"), m.group("s")
     if mi is not None and "." in d:
         raise ValueError(f"decimal degrees followed by minutes in '{raw}'")
+    if se is not None and mi is None:
+        raise ValueError(f"seconds without minutes in '{raw}'")
     if se is not None and "." in mi:
         raise ValueError(f"decimal minutes followed by seconds in '{raw}'")
     minutes, seconds = float(mi or 0), float(se or 0)
@@ -148,6 +182,8 @@ def parse_coord(text, axis):
     south_west = hemi in ("S", "W", "O")
     if m.group("sign") == "-" and hemi in ("N", "E", "L"):
         raise ValueError(f"minus sign contradicts {hemi} in '{raw}'")
+    if m.group("sign") == "+" and south_west:          # 1.0.0rc12
+        raise ValueError(f"plus sign contradicts {hemi} in '{raw}'")
     if m.group("sign") == "-" or south_west:
         value = -value
     limit = 90 if axis == "y" else 180
@@ -170,7 +206,9 @@ def read_csv(path):
         delim = dialect.delimiter
     except csv.Error:
         delim = ","
-    rows = csv.DictReader(io.StringIO(raw), delimiter=delim)
+    # newline="": lines may end in \r\n, \n or \r alone (Excel "CSV
+    # Macintosh"), and csv reads all of them (1.0.0rc11)
+    rows = csv.DictReader(io.StringIO(raw, newline=""), delimiter=delim)
     cols = {c.lower().strip(): c for c in rows.fieldnames}
 
     def col(*names):
@@ -272,7 +310,7 @@ def read_table(path):
             delim = csv.Sniffer().sniff(raw.splitlines()[0], delimiters=",;\t").delimiter
         except (csv.Error, IndexError):
             delim = ","
-        rd = csv.DictReader(io.StringIO(raw), delimiter=delim)
+        rd = csv.DictReader(io.StringIO(raw, newline=""), delimiter=delim)
         cols = [c.strip() for c in (rd.fieldnames or [])]
         rows = []
         for r in rd:
@@ -341,10 +379,12 @@ def read_table(path):
         for el in pm.iter():
             if local(el.tag) == "Point":
                 for c in el.iter():
-                    if local(c.tag) == "coordinates" and c.text:
-                        text = re.sub(r",\s+", ",", c.text.strip())
-                        lon, lat = map(float, text.split()[0].split(",")[:2])
-                        rows.append(dict(row, _lon=lon, _lat=lat))
+                    if local(c.tag) == "coordinates":     # empty too (rc12)
+                        try:
+                            lon, lat = _kml_point(c.text or "")
+                            rows.append(dict(row, _lon=lon, _lat=lat))
+                        except ValueError as exc:   # only this placemark is left out
+                            rows.append(dict(row, _problem=str(exc)))
                         break
                 break
     return list(KML_COLS) + extra, rows, "kml"
@@ -374,9 +414,12 @@ def guess_columns(cols, rows, kind):
     return out
 
 
-# Okabe-Ito colour-blind-safe palette, starting with the red used so far.
-DEFAULT_COLORS = ["#b3262d", "#0072b2", "#e69f00", "#009e73", "#cc79a7",
-                  "#56b4e9", "#d55e00", "#000000"]
+# Default colours of the taxa, in order. Okabe-Ito colour-blind-safe colours,
+# with a darker red first. Since 1.0.0rc11 the dark blue comes 6th, away from
+# the navy rivers and lakes of most maps, and the 8th colour is black. The
+# app and the command line use this one list.
+DEFAULT_COLORS = ["#b3262d", "#56b4e9", "#e69f00", "#009e73", "#cc79a7",
+                  "#0072b2", "#d55e00", "#000000"]
 DEFAULT_MARKERS = ["o", "s", "^", "D", "v", "p", "h", "<"]
 # qualifiers kept upright in the legend, with or without the dot
 # (files from genomic work often write "Gobio_sp_nov", "Cottus_conf_x")

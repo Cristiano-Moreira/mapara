@@ -31,7 +31,7 @@ else
     fail "The installation did NOT finish. See the messages above. Check the internet connection and run Instalar.command again."
   echo "Installed compatible library versions (not the exact tested ones)."
 fi
-"$PY" -c "import streamlit, rasterio, pyogrio, shapely, matplotlib, scipy, numpy" || \
+"$PY" -c "import streamlit, rasterio, pyogrio, shapely, matplotlib, scipy, numpy, pandas, PIL" || \
   fail "Some libraries could not be loaded. See the messages above."
 echo
 echo "Done. Now double-click Mapara.command to start the app."

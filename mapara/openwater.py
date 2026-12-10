@@ -17,8 +17,13 @@ from pathlib import Path
 
 import numpy as np
 
+# A fixed release (folder VER5-0, dataset v1.4, observations 1984-2021), never
+# the moving LATEST folder: a new release would otherwise bring blocks of
+# another period while the record and the Methods text still said 1984-2021
+# (1.0.0rc11, audit). VER5-0 and LATEST were dated alike when this changed. A new
+# version is a decision, made together with the texts.
 BASE = ("https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GSWE/Aggregated/"
-        "LATEST/occurrence/tiles/")
+        "VER5-0/occurrence/tiles/")
 CREDIT = "Source: EC JRC/Google"
 CITATION = ("Pekel, J.-F., Cottam, A., Gorelick, N. & Belward, A. S. (2016) "
             "High-resolution mapping of global surface water and its long-term "
